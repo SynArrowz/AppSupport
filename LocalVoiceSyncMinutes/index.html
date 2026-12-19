@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LocalVoice Sync Minutes ユーザー利用ガイド / User Guide</title>
+  <link rel="shortcut icon" href="favicon.png" type="image/png">
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --text: #0f172a;
+      --text-sub: #334155;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: rgba(37, 99, 235, 0.08);
+      --accent: #059669;
+      --accent-soft: rgba(5, 150, 105, 0.08);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.08);
+      --border: rgba(15, 23, 42, 0.09);
+      --r-lg: 16px;
+      --r-md: 12px;
+      --r-sm: 8px;
+      --font: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --title-font: 'Outfit', 'Noto Sans JP', sans-serif;
+      --ease: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.8;
+      overflow-x: hidden;
+    }
+
+    /* Language switching */
+    body.lang-ja .en { display: none !important; }
+    body.lang-en .ja { display: none !important; }
+
+    /* Decorative soft backdrop */
+    .glow { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; }
+    .glow-a { width: 680px; height: 680px; top: -220px; right: -180px; background: radial-gradient(circle, rgba(37, 99, 235, 0.06) 0%, transparent 70%); }
+    .glow-b { width: 580px; height: 580px; bottom: -160px; left: -180px; background: radial-gradient(circle, rgba(5, 150, 105, 0.04) 0%, transparent 70%); }
+
+    /* Header */
+    header.site-header {
+      position: fixed;
+      top: 0; left: 0; width: 100%;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 32px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+      min-width: 0;
+    }
+    .brand img {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.18);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-family: var(--title-font);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .header-link {
+      color: var(--text-sub);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: var(--r-sm);
+      transition: var(--ease);
+    }
+    .header-link:hover { color: var(--primary); background: var(--primary-soft); }
+    .lang-sw {
+      display: flex;
+      gap: 3px;
+      background: var(--surface-soft);
+      padding: 3px;
+      border-radius: 24px;
+      border: 1px solid var(--border);
+    }
+    .lang-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 6px 13px;
+      font: 600 12px/1 var(--font);
+      cursor: pointer;
+      border-radius: 20px;
+      transition: var(--ease);
+    }
+    .lang-btn.on {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+    }
+    .menu-toggle {
+      display: none;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Main layout */
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1420px;
+      margin: 68px auto 0;
+      display: flex;
+      padding: 32px 32px 60px;
+      gap: 36px;
+      min-height: calc(100vh - 68px);
+    }
+
+    /* Sidebar TOC */
+    aside.toc {
+      width: 280px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 92px;
+      height: calc(100vh - 116px);
+      overflow-y: auto;
+      padding-right: 10px;
+    }
+    aside.toc::-webkit-scrollbar { width: 4px; }
+    aside.toc::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.14); border-radius: 3px; }
+    .nav-group { margin-bottom: 20px; }
+    .nav-cat {
+      font: 700 11px/1.2 var(--title-font);
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      padding-left: 10px;
+    }
+    .nav-ul { list-style: none; display: flex; flex-direction: column; gap: 3px; }
+    .nav-li a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text-sub);
+      text-decoration: none;
+      padding: 7px 11px;
+      border-radius: var(--r-sm);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.35;
+      border: 1px solid transparent;
+      transition: var(--ease);
+    }
+    .nav-li a:hover { color: var(--text); background: rgba(15, 23, 42, 0.04); }
+    .nav-li.on a {
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-color: rgba(37, 99, 235, 0.22);
+      font-weight: 700;
+    }
+    .nav-li .ni { width: 18px; text-align: center; font-size: 14px; flex-shrink: 0; }
+
+    /* Content column */
+    main.content { flex: 1; min-width: 0; max-width: 960px; }
+
+    .sec {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 36px 40px;
+      margin-bottom: 32px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+      scroll-margin-top: 86px;
+    }
+    .sec-hd {
+      margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-block;
+      font: 700 11px/1 var(--title-font);
+      letter-spacing: 0.6px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      padding: 4px 10px;
+      border-radius: 20px;
+      margin-bottom: 10px;
+    }
+    h1 {
+      font: 800 26px/1.3 var(--title-font);
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+    h2 {
+      font: 700 19px/1.35 var(--title-font);
+      color: var(--text);
+      margin: 26px 0 10px;
+    }
+    h3 {
+      font: 700 15.5px/1.4 var(--title-font);
+      color: var(--text);
+      margin: 20px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    p { color: var(--text-sub); font-size: 14.5px; margin-bottom: 14px; }
+    ul.clean-list {
+      margin: 10px 0 16px 20px;
+      color: var(--text-sub);
+      font-size: 14px;
+    }
+    ul.clean-list li { margin-bottom: 7px; }
+    ul.clean-list strong { color: var(--text); }
+
+    /* Tags & badges */
+    .pro-tag {
+      display: inline-flex;
+      align-items: center;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+      font: 700 10px/1 var(--font);
+      padding: 3px 8px;
+      border-radius: 12px;
+      letter-spacing: 0.4px;
+      vertical-align: middle;
+    }
+    .free-tag {
+      display: inline-flex;
+      align-items: center;
+      background: var(--accent-soft);
+      color: #065f46;
+      border: 1px solid rgba(5, 150, 105, 0.22);
+      font: 700 10px/1 var(--font);
+      padding: 3px 8px;
+      border-radius: 12px;
+      vertical-align: middle;
+    }
+
+    /* Feature cards */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 18px 0 22px;
+    }
+    .fcard {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 18px 20px;
+      transition: var(--ease);
+    }
+    .fcard:hover { border-color: rgba(37, 99, 235, 0.24); background: #ffffff; }
+    .fcard-ico { font-size: 22px; margin-bottom: 8px; display: block; }
+    .fcard-ttl { font: 700 14.5px/1.35 var(--title-font); color: var(--text); margin-bottom: 6px; }
+    .fcard-dsc { font-size: 13.2px; color: var(--muted); line-height: 1.65; margin: 0; }
+
+    /* Steps */
+    .steps { display: flex; flex-direction: column; gap: 14px; margin: 18px 0; }
+    .step { display: flex; gap: 14px; align-items: flex-start; }
+    .sn {
+      flex-shrink: 0;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      border: 1px solid rgba(37, 99, 235, 0.24);
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: 700 13px/1 var(--title-font);
+      margin-top: 2px;
+    }
+    .sc { flex: 1; font-size: 14px; color: var(--text-sub); }
+    .sc strong { display: block; color: var(--text); margin-bottom: 2px; font-size: 14.5px; }
+
+    /* Feature & operation boxes */
+    .box-info {
+      background: rgba(37, 99, 235, 0.03);
+      border: 1px solid rgba(37, 99, 235, 0.12);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--r-sm);
+      padding: 16px 20px;
+      margin: 18px 0;
+    }
+    .box-op {
+      background: rgba(5, 150, 105, 0.03);
+      border: 1px solid rgba(5, 150, 105, 0.14);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--r-sm);
+      padding: 16px 20px;
+      margin: 18px 0;
+    }
+    .box-title {
+      font: 700 14px/1.3 var(--title-font);
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    /* Alerts */
+    .alert {
+      border-radius: var(--r-md);
+      padding: 14px 18px;
+      margin: 18px 0;
+      display: flex;
+      gap: 12px;
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+    .alert.tip { background: var(--accent-soft); border: 1px solid rgba(5, 150, 105, 0.2); color: #065f46; }
+    .alert.warn { background: var(--warn-soft); border: 1px solid rgba(217, 119, 6, 0.22); color: #92400e; }
+    .alert-ico { font-size: 17px; flex-shrink: 0; line-height: 1.4; }
+    .alert strong { display: block; margin-bottom: 2px; }
+
+    /* Screenshots with click-to-zoom */
+    figure.shot {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 10px;
+      margin: 20px 0 22px;
+      transition: var(--ease);
+    }
+    figure.shot:hover { border-color: rgba(37, 99, 235, 0.35); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07); }
+    figure.shot img {
+      width: 100%;
+      height: auto;
+      border-radius: var(--r-sm);
+      display: block;
+      cursor: zoom-in;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    figure.shot figcaption {
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 9px;
+      line-height: 1.5;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 11px 14px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--surface-soft); color: var(--text); font-weight: 700; white-space: nowrap; }
+    td { color: var(--text-sub); }
+    tr:hover td { background: rgba(15, 23, 42, 0.015); }
+
+    /* Keyboard keys */
+    kbd {
+      display: inline-block;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 1px 6px;
+      font: 600 11.5px/1.5 var(--font);
+      color: #1e293b;
+      box-shadow: 0 1px 0 #cbd5e1;
+    }
+    code {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 12.5px;
+      background: var(--surface-soft);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #1e293b;
+    }
+
+    /* Pipeline stage strip */
+    .stage-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 14px 0 18px;
+    }
+    .stage-pill {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 20px;
+    }
+    .stage-arrow { color: var(--muted); font-size: 12px; }
+
+    /* FAQ details */
+    details.faq-item {
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 14px 18px;
+      margin-bottom: 10px;
+      background: #ffffff;
+      transition: var(--ease);
+    }
+    details.faq-item[open] { border-color: rgba(37, 99, 235, 0.25); background: #fcfdff; }
+    details.faq-item summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    details.faq-item summary::-webkit-details-marker { display: none; }
+    details.faq-item summary::after {
+      content: '+';
+      font-size: 18px;
+      color: var(--primary);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    details.faq-item[open] summary::after { content: '−'; }
+    details.faq-item .faq-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 13.8px;
+      color: var(--text-sub);
+    }
+
+    /* Footer */
+    footer.site-footer {
+      text-align: center;
+      padding: 32px 24px 44px;
+      border-top: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 12px;
+    }
+    .footer-links a {
+      color: var(--primary-dark);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .footer-links a:hover { text-decoration: underline; }
+
+    /* Lightbox modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.84);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      max-width: 96vw;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .lightbox img {
+      max-width: 100%;
+      max-height: 84vh;
+      border-radius: 10px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      background: #fff;
+    }
+    .lightbox-cap {
+      color: #e2e8f0;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .wrap { padding: 24px 18px 48px; gap: 20px; }
+      .sec { padding: 26px 22px; }
+      aside.toc { width: 235px; }
+    }
+    @media (max-width: 820px) {
+      header.site-header { padding: 10px 16px; }
+      .header-link { display: none; }
+      .menu-toggle { display: inline-flex; align-items: center; gap: 6px; }
+      .wrap { flex-direction: column; padding: 16px 14px 40px; }
+      aside.toc {
+        display: none;
+        position: fixed;
+        top: 60px; left: 0; right: 0;
+        width: 100%;
+        height: auto;
+        max-height: calc(100vh - 60px);
+        background: #ffffff;
+        border-bottom: 1px solid var(--border);
+        padding: 16px 20px 24px;
+        z-index: 190;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+      }
+      aside.toc.open { display: block; }
+      .card-grid { grid-template-columns: 1fr; }
+      .sec { padding: 22px 16px; }
+      h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body class="lang-ja">
+  <div class="glow glow-a"></div>
+  <div class="glow glow-b"></div>
+
+  <!-- Top Header -->
+  <header class="site-header">
+    <a class="brand" href="#overview">
+      <img src="favicon.png" alt="LocalVoice Sync Minutes Icon">
+      <div>
+        <div class="brand-title">LocalVoice Sync Minutes</div>
+        <div class="brand-sub">
+          <span class="ja">公式ユーザー利用ガイド（全機能マニュアル）</span>
+          <span class="en">Official User Guide (Complete Manual)</span>
+        </div>
+      </div>
+    </a>
+    <div class="header-actions">
+      <a class="header-link" href="PRIVACY">
+        <span class="ja">プライバシーポリシー</span>
+        <span class="en">Privacy Policy</span>
+      </a>
+      <a class="header-link" href="https://github.com/SynArrowz/AppSupport/issues" target="_blank" rel="noopener">
+        <span class="ja">お問い合わせ</span>
+        <span class="en">Support</span>
+      </a>
+      <div class="lang-sw" role="group" aria-label="Language switcher">
+        <button type="button" class="lang-btn on" id="btnLangJa" onclick="sw('ja')">日本語</button>
+        <button type="button" class="lang-btn" id="btnLangEn" onclick="sw('en')">English</button>
+      </div>
+      <button type="button" class="menu-toggle" id="btnMenuToggle" onclick="toggleMenu()">
+        <span class="ja">目次</span>
+        <span class="en">Menu</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- Sticky Sidebar TOC -->
+    <aside class="toc" id="sidebarToc" aria-label="Table of contents">
+      <div class="nav-group">
+        <div class="nav-cat">
+          <span class="ja">はじめに</span>
+          <span class="en">Getting Started</span>
+        </div>
+        <ul class="nav-ul">
+          <li class="nav-li on" id="m-overview"><a href="#overview"><span class="ni">🏠</span><span class="ja">アプリの概要・ホーム画面</span><span class="en">Overview &amp; Home Screen</span></a></li>
+          <li class="nav-li" id="m-workflow"><a href="#workflow"><span class="ni">🧭</span><span class="ja">基本的な使い方（4ステップ）</span><span class="en">Quick Start (4 Steps)</span></a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-cat">
+          <span class="ja">音声の取り込みと処理</span>
+          <span class="en">Import &amp; Processing</span>
+        </div>
+        <ul class="nav-ul">
+          <li class="nav-li" id="m-import"><a href="#import"><span class="ni">📥</span><span class="ja">音声・動画の取り込みと設定</span><span class="en">Import Audio &amp; Options</span></a></li>
+          <li class="nav-li" id="m-queue"><a href="#queue"><span class="ni">⚙️</span><span class="ja">処理状況と連続処理</span><span class="en">Queue &amp; Batch Processing</span></a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-cat">
+          <span class="ja">確認・編集・議事録作成</span>
+          <span class="en">Review, Edit &amp; Minutes</span>
+        </div>
+        <ul class="nav-ul">
+          <li class="nav-li" id="m-transcript"><a href="#transcript"><span class="ni">🎧</span><span class="ja">STEP 1：音声連動確認と話者</span><span class="en">STEP 1: Audio Sync &amp; Speakers</span></a></li>
+          <li class="nav-li" id="m-editing"><a href="#editing"><span class="ni">✏️</span><span class="ja">文字起こしの直感的な編集</span><span class="en">Intuitive Transcript Editing</span></a></li>
+          <li class="nav-li" id="m-minutes"><a href="#minutes"><span class="ni">📝</span><span class="ja">STEP 2：議事録・比較・出力</span><span class="en">STEP 2: Minutes &amp; Export</span></a></li>
+          <li class="nav-li" id="m-english"><a href="#english"><span class="ni">🌐</span><span class="ja">英語議事録の作成と出力</span><span class="en">English Minutes &amp; Export</span></a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-cat">
+          <span class="ja">精度を高める管理機能</span>
+          <span class="en">Accuracy &amp; Settings</span>
+        </div>
+        <ul class="nav-ul">
+          <li class="nav-li" id="m-voiceprints"><a href="#voiceprints"><span class="ni">🗣️</span><span class="ja">話者・声紋管理</span><span class="en">Speaker Voiceprints</span></a></li>
+          <li class="nav-li" id="m-dictionary"><a href="#dictionary"><span class="ni">📖</span><span class="ja">用語辞書（一覧・表計算・CSV）</span><span class="en">Term Dictionary &amp; Sheet</span></a></li>
+          <li class="nav-li" id="m-settings"><a href="#settings"><span class="ni">🛠️</span><span class="ja">一般設定・スタイル管理・テーマ</span><span class="en">Settings, Styles &amp; Theme</span></a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-cat">
+          <span class="ja">プラン・保護・サポート</span>
+          <span class="en">Plans, Privacy &amp; FAQ</span>
+        </div>
+        <ul class="nav-ul">
+          <li class="nav-li" id="m-plans"><a href="#plans"><span class="ni">⭐</span><span class="ja">無料プランと Pro（買い切り）</span><span class="en">Free vs Pro (One-Time)</span></a></li>
+          <li class="nav-li" id="m-privacy"><a href="#privacy"><span class="ni">🔒</span><span class="ja">保存先とオフライン設計</span><span class="en">Storage &amp; Offline Privacy</span></a></li>
+          <li class="nav-li" id="m-faq"><a href="#faq"><span class="ni">❓</span><span class="ja">よくある質問・お問い合わせ</span><span class="en">FAQ &amp; Support</span></a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="content">
+
+      <!-- 1. Overview & Home -->
+      <section class="sec" id="overview">
+        <div class="sec-hd">
+          <span class="badge">OVERVIEW</span>
+          <h1>
+            <span class="ja">LocalVoice Sync Minutes の概要とホーム画面</span>
+            <span class="en">Overview &amp; Home Screen</span>
+          </h1>
+          <p>
+            <span class="ja"><strong>LocalVoice Sync Minutes</strong> は、会議やインタビューなどの録音・動画ファイルから、文字起こし・話している人ごとの書き分け・議事録作成までを、お使いの Windows PC の中だけで完結できるアプリです。音声や議事録が外部のサーバーへ送信されることはないため、社外秘の会議や取引先との打ち合わせ、取材・研究インタビューでも安心して使えます。</span>
+            <span class="en"><strong>LocalVoice Sync Minutes</strong> is a Windows desktop application that transcribes audio and video recordings, separates speakers by voice, and creates structured meeting minutes completely locally on your PC. Because nothing is uploaded to external servers, it is safe for confidential business meetings, client sessions, journalism, and research interviews.</span>
+          </p>
+        </div>
+
+        <div class="card-grid">
+          <div class="fcard">
+            <span class="fcard-ico">🔒</span>
+            <div class="fcard-ttl">
+              <span class="ja">すべての処理が PC 内で完結</span>
+              <span class="en">100% Local &amp; Offline Processing</span>
+            </div>
+            <p class="fcard-dsc">
+              <span class="ja">文字起こしから議事録作成・英語翻訳まで、外部へデータを送信しません。インターネットを切った状態（機内モード）でもそのまま動作します。</span>
+              <span class="en">Transcription, speaker separation, minutes generation, and translation all run on your PC with zero cloud uploads — even in Airplane Mode.</span>
+            </p>
+          </div>
+          <div class="fcard">
+            <span class="fcard-ico">🗣️</span>
+            <div class="fcard-ttl">
+              <span class="ja">声で話者を見分けて名前を自動表示</span>
+              <span class="en">Voice-Based Speaker Separation &amp; Names</span>
+            </div>
+            <p class="fcard-dsc">
+              <span class="ja">声の特徴から話している人を自動で区別して書き起こします。一度「声紋」に名前を登録しておくと、次回以降の会議でも自動で名前が入ります。</span>
+              <span class="en">Automatically separates utterances by voice. Once you register a speaker's voiceprint with their name, future meetings automatically label them by name.</span>
+            </p>
+          </div>
+          <div class="fcard">
+            <span class="fcard-ico">🎧</span>
+            <div class="fcard-ttl">
+              <span class="ja">聞きながら直感的に直せて議事録にも連動</span>
+              <span class="en">Audio-Synced Editing That Updates Minutes</span>
+            </div>
+            <p class="fcard-dsc">
+              <span class="ja">発言行を押すとその箇所から音声が再生され、読み上げ位置がハイライトされます。直した言葉や話者名は議事録側へも自動で反映されます。</span>
+              <span class="en">Click any utterance to play from that exact moment with word highlighting. Any word or speaker fix automatically syncs into your minutes.</span>
+            </p>
+          </div>
+          <div class="fcard">
+            <span class="fcard-ico">📄</span>
+            <div class="fcard-ttl">
+              <span class="ja">用途別のまとめと5形式の書き出し</span>
+              <span class="en">Flexible Styles &amp; 5 Export Formats</span>
+            </div>
+            <p class="fcard-dsc">
+              <span class="ja">標準会議議事録のほか、インタビュー・日常メモ・講義ノート・商談レビューなど用途に合わせて整理。Word (.docx) や字幕 (.srt) などに書き出せます。</span>
+              <span class="en">Format recordings as standard minutes, interviews, casual notes, lectures, or business reviews, and export to Word (.docx), Markdown, Text, or SRT subtitles.</span>
+            </p>
+          </div>
+        </div>
+
+        <figure class="shot">
+          <img src="user_guide_images/01_home_meetings.png" alt="会議履歴（ホーム）画面">
+          <figcaption>
+            <span class="ja">ホーム画面（会議履歴）。左側のサイドバーから全画面へ移動でき、利用枠・過去の会議一覧・検索・言語/テーマ切替をひと目で確認できます。（画像クリックで拡大）</span>
+            <span class="en">Home Screen (Meeting History). Navigate all features from the left sidebar, monitor usage allowance, search meetings, and toggle language or theme. (Click any screenshot to zoom)</span>
+          </figcaption>
+        </figure>
+
+        <div class="box-info">
+          <div class="box-title">
+            <span class="ja">画面構成のポイント（左サイドバーと会議履歴）</span>
+            <span class="en">Navigating the Interface (Sidebar &amp; Meeting History)</span>
+          </div>
+          <ul class="clean-list">
+            <li>
+              <span class="ja"><strong>＋ 新しい音声を取り込む</strong>：音声・動画ファイルを登録する画面を開きます。</span>
+              <span class="en"><strong>+ Import Audio</strong>: Opens the screen to drop and configure new audio/video files.</span>
+            </li>
+            <li>
+              <span class="ja"><strong>ワークスペース（処理状況 / 会議一覧）</strong>：実行中の処理を確認したり、作成済みの会議をサイドバーのツリーからすぐ開けます。青い丸は作成済み、オレンジの丸は「議事録未作成（文字起こし先行）」を示します。</span>
+              <span class="en"><strong>Workspace (Processing / Meetings)</strong>: Monitor active jobs or jump directly to any saved meeting from the sidebar tree. Blue dots indicate completed minutes; amber dots indicate transcript-only meetings.</span>
+            </li>
+            <li>
+              <span class="ja"><strong>管理・設定（話者・声紋 / 用語辞書 / 一般設定）</strong>：声紋の登録、専門用語の登録、PC速度計測やスタイル管理などを行います。</span>
+              <span class="en"><strong>Manage &amp; Settings (Voiceprints / Dictionary / Settings)</strong>: Manage speaker voiceprints, domain terms, styles, and PC benchmark settings.</span>
+            </li>
+            <li>
+              <span class="ja"><strong>サイドバー下部</strong>：今月の利用枠、表示言語（<code>JA</code> / <code>EN</code>）、外観テーマ（<code>ライト</code> / <code>ダーク</code>）をいつでも切り替えられます。また各画面タイトル横の <strong><code>?</code> ボタン</strong>から、その画面の使い方をすぐ確認できます。</span>
+              <span class="en"><strong>Sidebar Footer</strong>: View monthly usage and switch UI language (<code>JA</code> / <code>EN</code>) or theme (<code>Light</code> / <code>Dark</code>) anytime. Every screen also includes a <strong><code>?</code> tip button</strong> next to its title for quick inline guidance.</span>
+            </li>
+            <li>
+              <span class="ja"><strong>会議一覧の検索とバッジ</strong>：タイトル・話者名・要約文で過去の会議を絞り込めます。英語議事録がある会議には <code>EN</code>、文字起こし先行の会議には <code>議事録未作成</code> バッジが表示されます。</span>
+              <span class="en"><strong>Search &amp; Badges</strong>: Filter meetings by title, speaker name, or summary text. Meetings with English minutes show an <code>EN</code> badge; transcript-only records show a <code>No Minutes Yet</code> badge.</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 2. Quick Start Workflow -->
+      <section class="sec" id="workflow">
+        <div class="sec-hd">
+          <span class="badge">QUICK START</span>
+          <h1>
+            <span class="ja">基本的な使い方（4ステップの流れ）</span>
+            <span class="en">Quick Start (4-Step Workflow)</span>
+          </h1>
+          <p>
+            <span class="ja">初めてお使いの方でも、次の4ステップで録音ファイルから完成した議事録まで仕上げることができます。</span>
+            <span class="en">Even on your very first run, you can turn a recording into finished minutes in four straightforward steps.</span>
+          </p>
+        </div>
+
+        <div class="steps">
+          <div class="step">
+            <div class="sn">1</div>
+            <div class="sc">
+              <strong>
+                <span class="ja">音声・動画ファイルを取り込む</span>
+                <span class="en">Import Your Audio or Video Files</span>
+              </strong>
+              <span class="ja">左上の「＋ 新しい音声を取り込む」を開き、ファイルをドラッグ＆ドロップします。会議の参加人数がわかっている場合は人数を指定し、まとめスタイル等を選んで「処理を開始」をクリックします。</span>
+              <span class="en">Open <strong>+ Import Audio</strong>, drop one or more files, optionally specify the speaker count, pick your summary style, and click <strong>Start Processing</strong>.</span>
+            </div>
+          </div>
+          <div class="step">
+            <div class="sn">2</div>
+            <div class="sc">
+              <strong>
+                <span class="ja">PC 内で自動的に文字起こし・話者分離・議事録作成</span>
+                <span class="en">Automatic Local Transcription, Speaker Separation &amp; Minutes</span>
+              </strong>
+              <span class="ja">処理はすべて PC 内で順番に進み、終わったファイルから自動で保存されます。複数ファイルをまとめて入れて放置しておくこともできます。</span>
+              <span class="en">Your PC processes files sequentially in the background and saves each meeting immediately upon completion — ideal for batching multiple recordings.</span>
+            </div>
+          </div>
+          <div class="step">
+            <div class="sn">3</div>
+            <div class="sc">
+              <strong>
+                <span class="ja">STEP 1：音声を聞きながら文字起こしと話者名を確認・修正</span>
+                <span class="en">STEP 1: Review &amp; Polish Transcript and Speakers with Audio Sync</span>
+              </strong>
+              <span class="ja">会議詳細画面で発言行の再生ボタンを押して聞き直し、誤字や話者の入れ替わりがあればその場で修正します。よく会議に出る人は「声紋登録」しておくと次回から自動で名前が入ります。</span>
+              <span class="en">Click Play on any utterance to verify wording, fix typos or speaker assignments inline, and register frequent speakers' voiceprints so future meetings label them automatically.</span>
+            </div>
+          </div>
+          <div class="step">
+            <div class="sn">4</div>
+            <div class="sc">
+              <strong>
+                <span class="ja">STEP 2：議事録を確認し、Word やテキストで書き出す</span>
+                <span class="en">STEP 2: Finalize Minutes and Export</span>
+              </strong>
+              <span class="ja">STEP 1 の修正が自動反映された議事録を確認し、必要に応じて微調整や英語翻訳・別スタイルの作成を行います。最後に Word（<code>.docx</code>）や Markdown（<code>.md</code>）などで保存して共有できます。</span>
+              <span class="en">Review the structured minutes (automatically updated with your STEP 1 edits), optionally generate English or alternative-style tabs, and export to Word (<code>.docx</code>), Markdown (<code>.md</code>), plain text, or SRT subtitles.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Audio Import -->
+      <section class="sec" id="import">
+        <div class="sec-hd">
+          <span class="badge">IMPORT</span>
+          <h1>
+            <span class="ja">音声・動画の取り込みと処理設定</span>
+            <span class="en">Importing Audio &amp; Video Files</span>
+          </h1>
+          <p>
+            <span class="ja">IC レコーダー、スマートフォン、Web 会議ツールの録画など、一般的な音声・動画ファイルをそのまま取り込めます。元のファイルは複製せず直接参照するため、PC の容量を無駄に消費しません。</span>
+            <span class="en">Import recordings from voice recorders, smartphones, or video meetings directly. Original files are referenced in place without creating duplicate copies, saving disk space.</span>
+          </p>
+        </div>
+
+        <figure class="shot">
+          <img src="user_guide_images/02_import_audio.png" alt="音声インポート画面">
+          <figcaption>
+            <span class="ja">音声インポート画面。左側にドロップ領域と待機リスト、右側に処理モード・まとめスタイル・各種オプションがまとまっています。</span>
+            <span class="en">Audio Import view: drop zone and staged file queue on the left, processing mode, summary style, and options on the right.</span>
+          </figcaption>
+        </figure>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="ja">設定項目</span><span class="en">Option</span></th>
+                <th><span class="ja">内容と使い分け</span><span class="en">What It Does &amp; When to Use It</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><span class="ja">対応ファイル形式</span><span class="en">Supported Formats</span></strong></td>
+                <td><span class="ja"><code>MP3</code> / <code>WAV</code> / <code>M4A</code> / <code>MP4</code> / <code>FLAC</code> / <code>OGG</code> に対応。複数ファイルをまとめてドラッグ＆ドロップできます。</span><span class="en">Supports <code>MP3</code>, <code>WAV</code>, <code>M4A</code>, <code>MP4</code>, <code>FLAC</code>, and <code>OGG</code>. Drag and drop multiple files at once.</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">処理モード</span><span class="en">Processing Mode</span></strong></td>
+                <td>
+                  <span class="ja"><strong>文字起こし＋議事録</strong>：取り込みから議事録生成まで一気に行います。<br><strong>文字起こしのみ（確認後に議事録化）</strong>：先に文字起こしと話者分離だけを行い、誤字や話者名を手直ししてから議事録を作りたいときに最適です。</span>
+                  <span class="en"><strong>Transcribe + Minutes</strong>: Runs the full pipeline straight to structured minutes.<br><strong>Transcript Only (Create Minutes After Review)</strong>: Ideal when you want to verify wording and speaker labels before generating the final minutes.</span>
+                </td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">まとめスタイル</span><span class="en">Summary Style</span></strong></td>
+                <td>
+                  <span class="ja">会議の目的に合った整理形式を選べます。<br>• 標準会議議事録 <span class="free-tag">Free / Pro</span><br>• インタビュー・取材・対談まとめ <span class="pro-tag">Pro</span><br>• 日常会話・雑談・1on1メモ <span class="pro-tag">Pro</span><br>• 講義・セミナー・学習ノート <span class="pro-tag">Pro</span><br>• 商談・レビュー・ヒアリング記録 <span class="pro-tag">Pro</span><br>さらに「▶ プロンプト調整」を開くと指示文を細かく書き換えたり、自分専用スタイルとして保存できます（Pro）。</span>
+                  <span class="en">Choose how the summary is structured:<br>• Standard Meeting Minutes <span class="free-tag">Free / Pro</span><br>• Interview / Conversation Summary <span class="pro-tag">Pro</span><br>• Casual Chat / 1on1 Notes <span class="pro-tag">Pro</span><br>• Lecture / Seminar Study Notes <span class="pro-tag">Pro</span><br>• Sales / Review / Discovery Record <span class="pro-tag">Pro</span><br>Expand <strong>Prompt Tuning</strong> (Pro) to customize instructions or save reusable presets.</span>
+                </td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">出力テンプレート</span><span class="en">Output Template</span></strong></td>
+                <td><span class="ja">「日本語標準」または「英語標準」<span class="pro-tag">Pro</span> を選択できます。</span><span class="en">Choose <strong>Japanese Standard</strong> or <strong>English Standard</strong> <span class="pro-tag">Pro</span>.</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">英語議事録も作成</span><span class="en">Also Translate to EN</span></strong></td>
+                <td><span class="ja">オンにすると、日本語議事録の作成に続けて英語版の議事録も自動で生成します。後から会議詳細画面で作ることもできます。</span><span class="en">Automatically generates an English version right after Japanese minutes. You can also run translation later from the meeting screen.</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">声紋で話者を自動識別</span><span class="en">Auto-Identify Voiceprints</span></strong></td>
+                <td><span class="ja">登録済みの声紋と声を照合し、一致した発言者へ自動で名前（例：田中・佐藤）を付けます。</span><span class="en">Matches separated voices against your registered voiceprints to automatically label speakers by real name.</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">用語辞書を適用</span><span class="en">Apply Term Dictionary</span></strong></td>
+                <td><span class="ja">事前に登録した社名・製品名・人名・専門用語を使って、誤変換を自動で補正し、議事録にも正確な表記を反映します。</span><span class="en">Applies your registered company names, product names, and domain glossary to prevent misrecognitions in both transcript and minutes.</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">話者人数</span><span class="en">Speaker Count</span></strong></td>
+                <td><span class="ja">「自動」のままでも動作しますが、参加人数がわかっている場合（例：3人）は数字を指定しておくと、声による話者分離の精度がさらに安定します。待機リスト追加時にもファイルごとに指定できます。</span><span class="en">Works in <strong>Auto</strong> mode, or enter an exact number (1–20) per file when known to make voice-based speaker separation even more reliable.</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="alert tip">
+          <div class="alert-ico">💡</div>
+          <div>
+            <strong><span class="ja">推定処理時間について</span><span class="en">About Estimated Processing Time</span></strong>
+            <span class="ja">待機リストに表示される「推定」時間は、お使いの PC で計測された処理速度（一般設定の「PC 処理速度目安」）をもとに自動計算されています。</span>
+            <span class="en">The estimated time in the staged list is automatically calculated from your PC's local CPU benchmark (visible under Settings → PC Benchmark).</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Processing Queue -->
+      <section class="sec" id="queue">
+        <div class="sec-hd">
+          <span class="badge">QUEUE</span>
+          <h1>
+            <span class="ja">処理状況の確認と複数ファイルの連続処理</span>
+            <span class="en">Processing Queue &amp; Batch Runs</span>
+          </h1>
+          <p>
+            <span class="ja">「処理を開始」を押すと処理状況画面へ移動し、登録したファイルを 1 件ずつ順番に処理します。1 ファイルが終わるたびにその場で保存されるため、長時間の連続処理でも安心です。</span>
+            <span class="en">After clicking Start Processing, files are processed sequentially one by one. Each file is saved immediately upon finishing, so completed meetings are safe even if you cancel later jobs.</span>
+          </p>
+        </div>
+
+        <figure class="shot">
+          <img src="user_guide_images/03_processing_queue.png" alt="処理状況画面">
+          <figcaption>
+            <span class="ja">処理状況画面。実行中の工程・進捗バー・経過時間・残り目安時間に加え、待機中や完了済みファイルの一覧を確認できます。</span>
+            <span class="en">Processing Queue screen showing the active stage, progress bar, elapsed and remaining estimates, queued items, and completed meetings.</span>
+          </figcaption>
+        </figure>
+
+        <div class="box-info">
+          <div class="box-title">
+            <span class="ja">処理の進み方（工程の流れ）</span>
+            <span class="en">Local Processing Pipeline Stages</span>
+          </div>
+          <div class="stage-strip">
+            <span class="stage-pill"><span class="ja">待機中</span><span class="en">Queued</span></span><span class="stage-arrow">→</span>
+            <span class="stage-pill"><span class="ja">音声変換</span><span class="en">Audio Convert</span></span><span class="stage-arrow">→</span>
+            <span class="stage-pill"><span class="ja">文字起こし</span><span class="en">Transcribing</span></span><span class="stage-arrow">→</span>
+            <span class="stage-pill"><span class="ja">話者分離</span><span class="en">Diarizing</span></span><span class="stage-arrow">→</span>
+            <span class="stage-pill"><span class="ja">声紋照合</span><span class="en">Voiceprints</span></span><span class="stage-arrow">→</span>
+            <span class="stage-pill"><span class="ja">辞書補正</span><span class="en">Dictionary</span></span><span class="stage-arrow">→</span>
+            <span class="stage-pill"><span class="ja">議事録生成</span><span class="en">Minutes</span></span><span class="stage-arrow">→</span>
+            <span class="stage-pill"><span class="ja">英語翻訳</span><span class="en">EN Translate</span></span><span class="stage-arrow">→</span>
+            <span class="stage-pill"><span class="ja">完了</span><span class="en">Done</span></span>
+          </div>
+          <ul class="clean-list">
+            <li><span class="ja"><strong>中止 / すべて中止</strong>：処理中のファイルや待機中のファイルをいつでもキャンセルできます。完了済みの会議は消えません。</span><span class="en"><strong>Cancel / Cancel All</strong>: Stop an individual job or clear remaining queued jobs anytime without affecting completed meetings.</span></li>
+            <li><span class="ja"><strong>会議を開く</strong>：完了した行の「会議を開く」ボタンから、そのまま確認・編集画面へ移動できます。</span><span class="en"><strong>Open Meeting</strong>: Click directly on any completed row to open its transcript and minutes view.</span></li>
+            <li><span class="ja"><strong>完了済みを消去</strong>：処理リストの履歴表示だけをきれいに片付けます（保存済みの会議データ自体は削除されません）。</span><span class="en"><strong>Clear Finished</strong>: Tidies the queue list display without deleting any saved meetings.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 5. Meeting Detail STEP 1: Transcript & Audio Sync -->
+      <section class="sec" id="transcript">
+        <div class="sec-hd">
+          <span class="badge">STEP 1 · REVIEW</span>
+          <h1>
+            <span class="ja">STEP 1：音声を聞きながら文字起こし・話者を確認する</span>
+            <span class="en">STEP 1: Audio-Synced Transcript &amp; Speaker Management</span>
+          </h1>
+          <p>
+            <span class="ja">会議詳細画面の上半分（STEP 1）では、話者ごとの発言色分け、音声と連動した再生・ハイライト、元ファイルの管理、用語辞書の補正確認をまとめて行えます。</span>
+            <span class="en">The upper half of the meeting screen (STEP 1) brings together speaker management, synchronized audio playback with word highlighting, source file controls, and dictionary correction review.</span>
+          </p>
+        </div>
+
+        <figure class="shot">
+          <img src="user_guide_images/04_detail_transcript_sync.png" alt="会議詳細 STEP 1（話者パネル・音声プレイヤー・文字起こし一覧）">
+          <figcaption>
+            <span class="ja">会議詳細（STEP 1）。話者チップから声紋登録・名前変更・統合ができ、音声プレイヤーと色分けされた発言行が連動します。</span>
+            <span class="en">Meeting Detail (STEP 1): speaker chips for voiceprint enrollment, renaming, or merging, synced audio player, source file drawer, and color-coded utterances.</span>
+          </figcaption>
+        </figure>
+
+        <div class="box-info">
+          <div class="box-title">
+            <span class="ja">話者パネルでできること</span>
+            <span class="en">Speaker Panel Controls</span>
+          </div>
+          <ul class="clean-list">
+            <li><span class="ja"><strong>声紋登録</strong>：この会議での発言音声の特徴を、声紋として登録します。一度登録すると次回以降の会議から自動で実名が表示されます。</span><span class="en"><strong>Enroll Voiceprint</strong>: Registers this speaker's voice pattern so future meetings automatically label them by name.</span></li>
+            <li><span class="ja"><strong>名前変更</strong>：「話者1」などの仮ラベルを「田中」などへ一括変更します。「同時に声紋へ学習させる」にチェックを入れると、名前変更と同時に声紋登録・追加学習も行えます。</span><span class="en"><strong>Rename</strong>: Renames all utterances for that speaker in this meeting, with an optional checkbox to learn/update their voiceprint at the same time.</span></li>
+            <li><span class="ja"><strong>統合</strong>：声のトーン変化などで同一人物が2人の話者に分かれてしまった場合、もう一方の話者へまとめて1人に統合できます。</span><span class="en"><strong>Merge</strong>: Combines two speaker clusters into one if a single person was split into two labels.</span></li>
+          </ul>
+        </div>
+
+        <div class="box-op">
+          <div class="box-title">
+            <span class="ja">音声プレイヤーと文字起こしの連動機能</span>
+            <span class="en">Audio Playback &amp; Sync Controls</span>
+          </div>
+          <ul class="clean-list">
+            <li><span class="ja"><strong>行ごとの再生／一時停止</strong>：各発言行の <code>▶ 00:09</code> ボタンを押すとその位置から再生が始まり、再生中の行は <code>⏸</code> に切り替わります。</span><span class="en"><strong>Per-Row Play/Pause</strong>: Click <code>▶ 00:09</code> on any row to play from that exact timestamp; the active row toggles to <code>⏸</code>.</span></li>
+            <li><span class="ja"><strong>読み上げハイライト＆自動追従</strong>：再生位置に合わせて文字がハイライトされます。<code>自動追従 ON</code> で再生中の行へ自動スクロールし、手動で別の場所を見た後でも <code>◎ 再生位置へ戻る</code> ですぐ戻れます。</span><span class="en"><strong>Word Highlight &amp; Auto-Follow</strong>: Highlights spoken text as audio plays. Toggle <code>Auto-Follow ON</code> for automatic scrolling, or click <code>◎ Jump to Playback</code> anytime.</span></li>
+            <li><span class="ja"><strong>再生速度・音量</strong>：<code>0.75x</code>〜<code>2.0x</code> の倍速再生や音量調整・ミュートに対応し、長時間の会議も手早く確認できます。</span><span class="en"><strong>Speed &amp; Volume</strong>: Adjust playback speed from <code>0.75x</code> to <code>2.0x</code> and control volume or mute.</span></li>
+            <li><span class="ja"><strong>参照元 ▾（元ファイルの確認と再指定）</strong>：元の音声ファイルの場所を確認し、「フォルダを開く」でエクスプローラー表示ができます。元ファイルを別フォルダへ移動して再生できなくなった場合は「再指定」から再リンクできます。</span><span class="en"><strong>Source ▾ (File Drawer &amp; Relink)</strong>: Check the original file path, click <strong>Open Folder</strong>, or click <strong>Relink</strong> if you moved the original recording to another folder.</span></li>
+            <li><span class="ja"><strong>クリーン / 原文 の切替と発言検索</strong>：「えー」「あのー」などの言いよどみを整えた<code>クリーン</code>表示と、そのままの<code>原文</code>表示を切り替えられます。検索欄では発言内のキーワードを件数付きで絞り込めます。</span><span class="en"><strong>Clean / Raw Toggle &amp; Search</strong>: Switch between filler-cleaned text and raw recognition text, and search utterances with match counts.</span></li>
+            <li><span class="ja"><strong>補正履歴</strong>：文字起こし一覧の下にある「▶ 補正履歴」を開くと、用語辞書によって自動補正された箇所を一覧で確認できます。</span><span class="en"><strong>Corrections Log</strong>: Expand the Corrections section below the transcript to inspect terms automatically corrected by your dictionary.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 6. Intuitive Transcript Editing -->
+      <section class="sec" id="editing">
+        <div class="sec-hd">
+          <span class="badge">STEP 1 · EDITING</span>
+          <h1>
+            <span class="ja">文字起こしの直感的な編集テクニック</span>
+            <span class="en">Intuitive Transcript Editing</span>
+          </h1>
+          <p>
+            <span class="ja">細かい聞き間違いの修正から、1つの行に混ざってしまった別話者の分離、聞き落とし部分の追記まで、マウス操作だけで手早く直せるように設計しています。</span>
+            <span class="en">From fixing a single misheard word to splitting a mid-sentence speaker change or inserting missed remarks, every edit works directly on the transcript text.</span>
+          </p>
+        </div>
+
+        <figure class="shot">
+          <img src="user_guide_images/05_detail_edit_popover.png" alt="単語選択時のフローティングメニュー（単語を変更・話者を分離・削除）">
+          <figcaption>
+            <span class="ja">修正したい文字をマウスでドラッグ選択すると、すぐ上に「単語を変更」「話者を分離 ▾」「削除」のメニューが表示されます。</span>
+            <span class="en">Dragging across any word or phrase pops up an inline action bar: Edit Word, Split Speaker ▾, or Delete.</span>
+          </figcaption>
+        </figure>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="ja">やりたいこと</span><span class="en">Goal</span></th>
+                <th><span class="ja">操作方法</span><span class="en">How to Do It</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><span class="ja">誤字・単語を直す</span><span class="en">Fix a Word or Phrase</span></strong></td>
+                <td><span class="ja">直したい文字をドラッグ選択 → <strong>「単語を変更」</strong>。同じ語句が会議内の他の場所にもある場合は、まとめて一括置換するか選べます。短い固有名詞を修正すると、用語辞書へ自動で学習させることもできます。</span><span class="en">Drag-select the text → click <strong>Edit Word</strong>. If the same phrase appears elsewhere in the meeting, you are prompted to replace all occurrences. Short proper nouns can also be auto-learned into your Term Dictionary.</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">行の途中から別話者へ分ける</span><span class="en">Split Speaker Mid-Row</span></strong></td>
+                <td><span class="ja">別人の発言部分をドラッグ選択 → <strong>「話者を分離 ▾」</strong>から話者を選択（または切り分けたい位置で右クリック →「この位置から話者を分離」）。</span><span class="en">Drag-select the other speaker's words → choose a speaker from <strong>Split Speaker ▾</strong> (or right-click at the split point → <strong>Split Speaker Here</strong>).</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">文字と文字の間に言葉を足す</span><span class="en">Insert Text Between Characters</span></strong></td>
+                <td><span class="ja">言葉を差し込みたい位置（文字の間）を<strong>ダブルクリック</strong>（または右クリック →「この位置に文字を挿入」）。その場で入力欄が開きます。</span><span class="en"><strong>Double-click</strong> directly between characters (or right-click → <strong>Insert Text Here</strong>) to open an inline input right at that spot.</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">不要な部分を消す</span><span class="en">Delete Selected Text</span></strong></td>
+                <td><span class="ja">消したい部分をドラッグ選択 → <strong>「削除」</strong>。行ごと消す場合は右端の「削除」ボタンを押します。</span><span class="en">Drag-select the text → click <strong>Delete</strong>. To remove an entire row, click the row's <strong>Delete</strong> button on the right.</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">行の話者変更・行全体の編集</span><span class="en">Change Row Speaker / Edit Row</span></strong></td>
+                <td><span class="ja">行内の話者名バッジ（例：<code>田中</code>）をクリックすると、この会議の話者・登録済み声紋から別の話者へ変更できます。行全体を書き換える場合は右端の<strong>「行編集」</strong>を使います。</span><span class="en">Click any row's speaker pill (e.g., <code>Tanaka</code>) to reassign it from meeting speakers or registered voiceprints, or click <strong>Edit Row</strong> to edit the whole line.</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">無音区間や末尾に発言を追記</span><span class="en">Insert Into Silence / Add Row</span></strong></td>
+                <td><span class="ja">発言と発言の間に無音区間がある場合、行間にマウスを合わせると表示される<strong>「＋ ここに追記」</strong>から発言を追加できます。会議末尾には<strong>「＋ 発言を追加」</strong>ボタンがあります。</span><span class="en">Hover between utterances separated by silence and click <strong>+ Add Here</strong>, or click <strong>+ Add Utterance</strong> at the bottom of the transcript.</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">元に戻す・やり直し・保存</span><span class="en">Undo, Redo &amp; Save</span></strong></td>
+                <td><span class="ja">画面右上の「戻す」(<kbd>Ctrl</kbd>+<kbd>Z</kbd>)・「やり直し」(<kbd>Ctrl</kbd>+<kbd>Y</kbd>) に対応。上部の保存ステータスで未保存状態がひと目でわかり、保存せずに画面移動しようとすると確認ダイアログが出て編集漏れを防ぎます。</span><span class="en">Use <strong>Undo</strong> (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) and <strong>Redo</strong> (<kbd>Ctrl</kbd>+<kbd>Y</kbd>). The top status badge tracks unsaved changes and warns you before leaving the page.</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="alert tip">
+          <div class="alert-ico">✨</div>
+          <div>
+            <strong><span class="ja">編集中は音声が自動で一時停止し、確定後に続きから再開します</span><span class="en">Smart Auto-Pause &amp; Auto-Resume + Automatic Minutes Sync</span></strong>
+            <span class="ja">音声を再生しながら修正を始めても、自動的に一時停止して入力に集中できます。入力を確定・キャンセルすると続きから再開します。また、ここで直した単語や話者名は STEP 2 の議事録にも自動で反映されます。</span>
+            <span class="en">Starting any inline edit while audio is playing automatically pauses playback and resumes once you commit or cancel. Word and speaker fixes also sync automatically into your STEP 2 minutes.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. STEP 2: Minutes, Multi-Style Tabs & Export -->
+      <section class="sec" id="minutes">
+        <div class="sec-hd">
+          <span class="badge">STEP 2 · MINUTES &amp; EXPORT</span>
+          <h1>
+            <span class="ja">STEP 2：議事録の確認・複数スタイル比較・書き出し</span>
+            <span class="en">STEP 2: Structured Minutes, Style Comparison &amp; Export</span>
+          </h1>
+          <p>
+            <span class="ja">会議詳細画面の下半分（STEP 2）では、要約・決定事項・ToDo・次回予定などに整理された議事録を確認・編集し、そのまま共有できるファイル形式で書き出せます。</span>
+            <span class="en">The lower half of the meeting screen (STEP 2) displays your structured minutes (summary, decisions, action items, next meeting), supports multi-style comparison, and exports ready-to-share files.</span>
+          </p>
+        </div>
+
+        <figure class="shot">
+          <img src="user_guide_images/06_detail_minutes_tabs.png" alt="STEP 2 議事録まとめ（複数スタイルタブ・エクスポートバー）">
+          <figcaption>
+            <span class="ja">STEP 2（議事録まとめ）。「標準会議議事録」と「商談・レビュー記録」のように同一会議を別スタイルでタブ比較でき、下部バーから各種形式で書き出せます。</span>
+            <span class="en">STEP 2 (Structured Minutes): compare multiple summary styles in tabs (e.g., Standard Meeting Minutes vs. Sales/Review Record) and export directly from the bottom bar.</span>
+          </figcaption>
+        </figure>
+
+        <div class="box-info">
+          <div class="box-title">
+            <span class="ja">STEP 2 で使える主な機能</span>
+            <span class="en">Key Features in STEP 2</span>
+          </div>
+          <ul class="clean-list">
+            <li><span class="ja"><strong>文字起こし先行からの議事録作成</strong>：「文字起こしのみ」で取り込んだ会議では、STEP 2 に作成パネルが表示されます。STEP 1 で誤字や話者名を整えたあと、好みのスタイルを選んで議事録を生成できます。</span><span class="en"><strong>Generate Minutes from Transcript-First Records</strong>: For meetings imported in Transcript-Only mode, review STEP 1 first, then pick a style in STEP 2 to generate minutes cleanly.</span></li>
+            <li><span class="ja"><strong>プレビュー / 編集 の切替</strong>：見やすく整形された「プレビュー」表示と、文言を自由に書き換えられる「編集」（Markdown）モードをワンクリックで切り替えられます。</span><span class="en"><strong>Preview / Edit Toggle</strong>: Switch effortlessly between formatted preview and direct Markdown editing.</span></li>
+            <li><span class="ja"><strong>＋ 別スタイルを作成（複数タブ比較）</strong> <span class="pro-tag">Pro</span>：同じ会議の文字起こしから、別のまとめスタイルやカスタム指示で追加のまとめを作成し、タブ（<code>1. 標準会議議事録</code> / <code>2. 商談・レビュー記録</code> など）で並べて比較・使い分けできます。</span><span class="en"><strong>+ Create Another Style (Multi-Tab Comparison)</strong> <span class="pro-tag">Pro</span>: Generate additional summaries of the same meeting using different styles or custom prompts and switch between tabs to compare.</span></li>
+          </ul>
+        </div>
+
+        <h3>
+          <span class="ja">書き出し（エクスポート）形式一覧</span>
+          <span class="en">Supported Export Formats</span>
+        </h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="ja">ボタン / 形式</span><span class="en">Button / Format</span></th>
+                <th><span class="ja">おすすめの用途</span><span class="en">Best Used For</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><code>.docx</code>（Word）</strong></td>
+                <td><span class="ja">見出しや箇条書きが整った Word 文書として保存。社内共有・提出用レポートにそのまま使えます。</span><span class="en">Formatted Microsoft Word document with clean headings and bullets — ready for internal sharing or reports.</span></td>
+              </tr>
+              <tr>
+                <td><strong><code>.md</code>（Markdown）</strong></td>
+                <td><span class="ja">Notion、Obsidian、GitHub、社内 Wiki などにそのまま貼り付け・取り込みできます。</span><span class="en">Paste or import directly into Notion, Obsidian, GitHub, or team wikis.</span></td>
+              </tr>
+              <tr>
+                <td><strong><code>.txt</code>（テキスト）</strong></td>
+                <td><span class="ja">メール本文やチャットツール（Teams / Slack）へすぐ貼り付けられるシンプルなテキスト形式です。</span><span class="en">Clean plain text ready to paste into email, Microsoft Teams, or Slack.</span></td>
+              </tr>
+              <tr>
+                <td><strong><code>文字起こし .txt</code></strong></td>
+                <td><span class="ja">タイムスタンプ・話者名付きの発言全文テキスト。取材記録や発言録の保管に便利です。</span><span class="en">Full speaker-labeled, timestamped transcript for archival records or interview transcripts.</span></td>
+              </tr>
+              <tr>
+                <td><strong><code>字幕 .srt</code></strong></td>
+                <td><span class="ja">タイムコード付きの字幕ファイル。動画編集ソフトや再生プレイヤーへそのまま読み込めます。</span><span class="en">Standard SubRip subtitle file for video editors and media players.</span></td>
+              </tr>
+              <tr>
+                <td><strong><code>一括出力</code></strong></td>
+                <td><span class="ja">上記のファイル一式（英語議事録がある場合は英語版も含む）をフォルダへまとめて書き出します。右上の対象切替で<strong>「現在のタブ」</strong>か<strong>「全タブ」</strong>を選べます。</span><span class="en">Exports the complete bundle (including English files if generated) in one click. Choose <strong>Current Tab</strong> or <strong>All Tabs</strong> via the scope toggle on the right.</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 8. English Minutes -->
+      <section class="sec" id="english">
+        <div class="sec-hd">
+          <span class="badge">TRANSLATION</span>
+          <h1>
+            <span class="ja">英語議事録の生成と書き出し</span>
+            <span class="en">English Minutes Generation &amp; Export</span>
+          </h1>
+          <p>
+            <span class="ja">日本語で行った会議の議事録を、外部の翻訳サービスへ一切送信することなく PC 内で英語版へ翻訳できます。海外拠点や英語圏メンバーとの共有に便利です。</span>
+            <span class="en">Translate your Japanese meeting minutes into English completely locally on your PC — no external translation APIs needed — and export them in Markdown, plain text, or Word format.</span>
+          </p>
+        </div>
+
+        <figure class="shot">
+          <img src="user_guide_images/07_detail_minutes_en.png" alt="英語議事録タブと英語出力ボタン">
+          <figcaption>
+            <span class="ja">STEP 2 右上で「英語」タブへ切り替えた画面。Summary / Decisions / Action Items / Next Meeting 形式で整理され、下部バーから EN .md / EN .txt / EN .docx を出力できます。</span>
+            <span class="en">English Minutes tab in STEP 2, structured into Summary, Decisions, Action Items, and Next Meeting with dedicated EN .md, EN .txt, and EN .docx export buttons.</span>
+          </figcaption>
+        </figure>
+
+        <div class="steps">
+          <div class="step">
+            <div class="sn">1</div>
+            <div class="sc">
+              <strong><span class="ja">取り込み時に同時作成、または後から作成</span><span class="en">Generate During Import or Anytime Afterward</span></strong>
+              <span class="ja">音声インポート時に「英語議事録も作成」にチェックを入れると自動で生成されます。後から作りたい場合は STEP 2 右上の「英語」タブを選び、「英語へ翻訳」ボタンをクリックします。</span>
+              <span class="en">Check <strong>Also Translate to EN</strong> during import, or switch to the <strong>English</strong> tab in STEP 2 anytime and click <strong>Translate to EN</strong>.</span>
+            </div>
+          </div>
+          <div class="step">
+            <div class="sn">2</div>
+            <div class="sc">
+              <strong><span class="ja">英語版の編集と書き出し</span><span class="en">Edit and Export English Minutes</span></strong>
+              <span class="ja">英語タブでも「プレビュー / 編集」を切り替えられます。書き出しバーには <code>EN .md</code> / <code>EN .txt</code> / <code>EN .docx</code> ボタンが自動表示され、個別保存も一括出力も可能です。</span>
+              <span class="en">You can freely switch between Preview and Edit on the English tab as well, then export via <code>EN .md</code>, <code>EN .txt</code>, <code>EN .docx</code>, or <strong>Export All</strong>.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. Speaker Voiceprints -->
+      <section class="sec" id="voiceprints">
+        <div class="sec-hd">
+          <span class="badge">VOICEPRINTS</span>
+          <h1>
+            <span class="ja">話者・声紋管理（声で話者を見分けて自動で名前を表示）</span>
+            <span class="en">Speaker Voiceprints (Automatic Real-Name Labeling)</span>
+          </h1>
+          <p>
+            <span class="ja">本アプリは、まず録音内の声を分析して話している人ごとに自動で書き分けます。さらに「話者・声紋」に名前を登録しておくと、次回以降の会議でも声を自動で照合し、「田中」「佐藤」のように名前付きで議事録を作成します。</span>
+            <span class="en">The app automatically separates speakers by voice in every recording. Registering a speaker's voiceprint with their name enables automatic real-name labeling across all future meetings.</span>
+          </p>
+        </div>
+
+        <figure class="shot">
+          <img src="user_guide_images/08_voiceprints.png" alt="話者・声紋管理画面">
+          <figcaption>
+            <span class="ja">話者・声紋管理画面。登録済みの話者ごとのサンプル数・発話長（10秒以上で緑の「十分」表示）・更新日を確認でき、サンプル追加・名前変更・削除が行えます。</span>
+            <span class="en">Voiceprints management screen showing sample counts, cumulative speech duration (green "Good" badge at 10s+), and controls to add samples, rename, or delete.</span>
+          </figcaption>
+        </figure>
+
+        <div class="box-op">
+          <div class="box-title">
+            <span class="ja">声紋の登録・精度アップのコツ</span>
+            <span class="en">How to Register &amp; Improve Speaker Accuracy</span>
+          </div>
+          <ul class="clean-list">
+            <li><span class="ja"><strong>方法① 会議詳細画面から登録（おすすめ）</strong>：STEP 1 の話者パネルで対象話者の「声紋登録」を押して名前を入力するだけで登録完了です。</span><span class="en"><strong>Method 1 — From a Meeting (Recommended)</strong>: Click <strong>Enroll Voiceprint</strong> on any speaker chip in STEP 1 and enter their name.</span></li>
+            <li><span class="ja"><strong>方法② 音声ファイルから直接登録</strong>：「話者・声紋」画面右上の「音声から登録」から、その人1人だけが話している音声ファイルを読み込んで登録できます。</span><span class="en"><strong>Method 2 — From a Solo Audio File</strong>: Click <strong>Enroll from Audio</strong> in the Voiceprints screen and select a recording of that single person speaking.</span></li>
+            <li><span class="ja"><strong>合計 10 秒以上の発話長が目安</strong>：発話長が短い場合は、別日の会議や音声ファイルから「サンプル追加」を行うことで、声の揺らぎに強くなり識別精度が安定します。</span><span class="en"><strong>10+ Seconds Recommended</strong>: If total speech duration is short, click <strong>Add Sample</strong> with another recording of the same person for rock-solid recognition.</span></li>
+          </ul>
+        </div>
+
+        <div class="alert tip">
+          <div class="alert-ico">🔐</div>
+          <div>
+            <strong><span class="ja">生音声データは保存されません（プライバシー保護設計）</span><span class="en">Raw Voice Recordings Are Never Saved</span></strong>
+            <span class="ja">声紋データとして保存されるのは、話者識別用の数値パターン（192次元の特徴ベクトル）と名前・秒数のみです。録音データそのものは保存されず、外部送信も一切行いません。また、声紋を削除しても過去の会議履歴に表示されている名前はそのまま残ります。</span>
+            <span class="en">Voiceprint profiles store only compact numerical voice patterns (192-dimensional embeddings), display names, and duration metadata — never raw audio clips. Deleting a voiceprint never alters speaker names in past meetings.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. Term Dictionary -->
+      <section class="sec" id="dictionary">
+        <div class="sec-hd">
+          <span class="badge">DICTIONARY</span>
+          <h1>
+            <span class="ja">用語辞書（一覧・表計算入力・CSV・自動学習）</span>
+            <span class="en">Term Dictionary (List, Spreadsheet, CSV &amp; Auto-Learning)</span>
+          </h1>
+          <p>
+            <span class="ja">社名・部署名・製品名・担当者名・業界特有の専門用語などを登録しておくと、同音異義語や誤変換を防ぎ、文字起こしと議事録の両方を正確な表記に仕上げます。</span>
+            <span class="en">Register company names, product names, people's names, and industry jargon upfront to eliminate homophone errors and keep both transcripts and minutes accurate.</span>
+          </p>
+        </div>
+
+        <figure class="shot">
+          <img src="user_guide_images/09_dictionary_list.png" alt="用語辞書（一覧モード）">
+          <figcaption>
+            <span class="ja">用語辞書（一覧モード）。「正表記」「読み」「カテゴリ」「誤変換例（| 区切り）」「状態」を検索・管理でき、「用語を追加」から1件ずつ登録できます。</span>
+            <span class="en">Term Dictionary (List mode): search, toggle enabled state, edit, or delete individual entries with canonical term, reading, category, and pipe-separated misrecognition aliases.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="shot">
+          <img src="user_guide_images/10_dictionary_sheet.png" alt="用語辞書（表計算入力モード）">
+          <figcaption>
+            <span class="ja">用語辞書（表計算入力モード）。Excel やスプレッドシートのように複数行を一気に編集・貼り付けでき、Enter キーで下の行へ移動しながらテンポよく登録できます。</span>
+            <span class="en">Term Dictionary (Spreadsheet mode): Excel-style grid supporting fast keyboard entry (Enter moves down) and multi-row paste from Excel or Google Sheets.</span>
+          </figcaption>
+        </figure>
+
+        <div class="box-info">
+          <div class="box-title">
+            <span class="ja">用語辞書を活かす4つの方法</span>
+            <span class="en">Four Ways to Build &amp; Manage Your Dictionary</span>
+          </div>
+          <ul class="clean-list">
+            <li><span class="ja"><strong>一覧モードで個別登録</strong>：「用語を追加」から正表記・読み（ひらがな）・カテゴリ・よくある誤変換例（複数ある場合は <code>|</code> で区切る例：<code>養護辞書 | 用語自書</code>）を登録します。一時的に使わない用語は「無効」にできます。</span><span class="en"><strong>Single-Term Entry (List Mode)</strong>: Click <strong>Add Term</strong> to enter the canonical spelling, reading, category, and common misrecognitions separated by <code>|</code>. Toggle entries on/off anytime.</span></li>
+            <li><span class="ja"><strong>表計算入力モードで一括登録</strong>：右上の「表計算入力」へ切り替えると、Excel 等からコピーした複数行をそのまま貼り付けられます。<code>+ 5行追加</code> で行を増やし、最後に「まとめて保存」を押します。</span><span class="en"><strong>Spreadsheet Batch Mode</strong>: Switch to <strong>Spreadsheet</strong> to paste multi-row TSV data straight from Excel/Sheets, add rows with <code>+ 5 Rows</code>, and save everything at once.</span></li>
+            <li><span class="ja"><strong>CSV 読込 / CSV 保存</strong>：UTF-8 や Shift-JIS の CSV ファイルで辞書を読み書きできるため、部署やチームで共通の用語リストを配ることも簡単です。</span><span class="en"><strong>Import / Export CSV</strong>: Share team glossaries easily using UTF-8 or Shift-JIS CSV files.</span></li>
+            <li><span class="ja"><strong>文字起こし編集からの自動学習</strong>：STEP 1 の単語修正で短い固有名詞を直した際、次回から同じ誤変換が起きないよう自動で用語辞書へ登録されます。</span><span class="en"><strong>Auto-Learning from Edits</strong>: Fixing short proper nouns in STEP 1 can automatically add them to your Term Dictionary so future meetings get them right the first time.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 11. General Settings, Style Manager, Dark Theme -->
+      <section class="sec" id="settings">
+        <div class="sec-hd">
+          <span class="badge">SETTINGS &amp; CUSTOMIZATION</span>
+          <h1>
+            <span class="ja">一般設定・まとめスタイル管理・外観テーマ</span>
+            <span class="en">General Settings, Style Manager &amp; Themes</span>
+          </h1>
+          <p>
+            <span class="ja">普段よく使う処理オプションの既定値、自分専用のまとめスタイル作成、PC の処理速度確認、データ保存先や OSS ライセンスの確認をここで行えます。</span>
+            <span class="en">Configure your default import options, build custom summary styles, run a local CPU speed benchmark, inspect your data folder, and view OSS licenses.</span>
+          </p>
+        </div>
+
+        <figure class="shot">
+          <img src="user_guide_images/11_settings_general.png" alt="一般設定画面">
+          <figcaption>
+            <span class="ja">一般設定画面。左側に表示言語・テーマ・既定の取り込み設定、右側に PC 処理速度目安・データ保存先・OSS ライセンス・ライセンス状態が並んでいます。</span>
+            <span class="en">General Settings: language, theme, default import options on the left; PC Benchmark, Data Folder &amp; OSS Licenses, and License status on the right.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="shot">
+          <img src="user_guide_images/12_style_manager_modal.png" alt="まとめスタイル管理モーダル">
+          <figcaption>
+            <span class="ja">「スタイル管理」画面（Pro）。標準5種のスタイルを確認・複製してベースにしたり、「新規作成」から自分専用のまとめ指示（カスタムプロンプト）を保存できます。</span>
+            <span class="en">Style Manager modal (Pro): view or duplicate any of the 5 built-in presets, or click New Style to craft and save custom summarization prompts.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="shot">
+          <img src="user_guide_images/14_dark_theme_detail.png" alt="ダークテーマ表示の会議詳細画面">
+          <figcaption>
+            <span class="ja">ダークテーマ表示。サイドバー左下または一般設定からライト／ダークをいつでも切り替えられ、長時間の文字起こし確認でも目が疲れにくい配色です。</span>
+            <span class="en">Dark Theme preview. Switch between Light and Dark anytime from the sidebar footer or General Settings for comfortable long review sessions.</span>
+          </figcaption>
+        </figure>
+
+        <div class="box-info">
+          <div class="box-title">
+            <span class="ja">設定画面のチェックポイント</span>
+            <span class="en">Key Settings Highlights</span>
+          </div>
+          <ul class="clean-list">
+            <li><span class="ja"><strong>既定の取り込み設定</strong>：毎回同じ設定（例：既定スタイル、取り込み時に議事録も同時作成、用語辞書を自動適用、英語議事録も自動作成、既定の保存先フォルダ）を選んでおくと日々の操作が短縮できます。</span><span class="en"><strong>Default Import Preferences</strong>: Pre-configure your default style, transcript-first toggle, dictionary auto-apply, English auto-translation, and export folder.</span></li>
+            <li><span class="ja"><strong>スタイル管理</strong> <span class="pro-tag">Pro</span>：「既定スタイル」横の「スタイル管理」から、標準スタイルを複製して自社フォーマットに合わせて書き換えたり、新しいスタイルを追加できます。</span><span class="en"><strong>Style Manager</strong> <span class="pro-tag">Pro</span>: Duplicate any built-in preset or create custom styles tailored to your team's reporting format.</span></li>
+            <li><span class="ja"><strong>PC 処理速度目安</strong>：お使いの CPU・コア数・メモリと「60分音声の目安」時間を確認できます。PC 環境が変わったときは「再計測」で最新の目安を更新できます。</span><span class="en"><strong>PC Benchmark</strong>: Displays your CPU, cores/RAM, speed multiplier, and estimated time for a 60-minute recording. Click <strong>Re-run</strong> anytime to refresh.</span></li>
+            <li><span class="ja"><strong>データ保存先と OSS ライセンス</strong>：「フォルダを開く」でローカル保存フォルダへすぐアクセスできます。「OSS ライセンス」では同梱AIモデル・ランタイム・ライブラリのライセンス一覧を検索・確認でき、全文を <code>.txt</code> で保存できます。</span><span class="en"><strong>Data Folder &amp; OSS Licenses</strong>: Jump straight to your local data directory or browse, filter, and export the full open-source license notices for bundled models and libraries.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 12. Plans (Free vs Pro) -->
+      <section class="sec" id="plans">
+        <div class="sec-hd">
+          <span class="badge">PLANS</span>
+          <h1>
+            <span class="ja">無料プランと Pro プラン（買い切り）の違い</span>
+            <span class="en">Free vs. Pro (One-Time Purchase)</span>
+          </h1>
+          <p>
+            <span class="ja">まずは無料プランで、ご自身の PC での処理速度・文字起こし精度・使い勝手をじっくりお試しいただけます。業務で継続的に役立つと感じていただけた場合にのみ、買い切りの Pro プランへアップグレードしていただければ幸いです。</span>
+            <span class="en">Start with the Free plan to test transcription accuracy, speed on your own PC, and workflow fit first. Upgrade to the one-time Pro purchase only if you find it genuinely useful for your work.</span>
+          </p>
+        </div>
+
+        <figure class="shot">
+          <img src="user_guide_images/13_plans_free_pro.png" alt="プラン管理画面（Free vs Pro 買い切り）">
+          <figcaption>
+            <span class="ja">プラン管理画面。Microsoft Store 経由の買い切りで Pro を解放でき、PC の買い替えや再インストール時も「購入を復元」で引き継げます。</span>
+            <span class="en">Plans screen: unlock Pro via a one-time Microsoft Store purchase (no recurring subscription), and use Restore Purchases anytime after reinstalling or switching PCs.</span>
+          </figcaption>
+        </figure>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="ja">機能・項目</span><span class="en">Feature</span></th>
+                <th><span class="ja">Free（無料）</span><span class="en">Free</span></th>
+                <th><span class="ja">Pro（買い切り・サブスクなし）</span><span class="en">Pro (One-Time Purchase)</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><span class="ja">料金</span><span class="en">Price</span></strong></td>
+                <td><span class="ja">無料（月額課金・広告・透かしなし）</span><span class="en">Free (no ads, no watermarks)</span></td>
+                <td><span class="ja">買い切り（Microsoft Store 表示価格・追加課金なし）</span><span class="en">One-time Microsoft Store purchase (no subscription)</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">毎月の音声処理時間</span><span class="en">Monthly Processing Time</span></strong></td>
+                <td><span class="ja">月 60 分まで（毎月 1 日に自動リセット）</span><span class="en">Up to 60 min / month (resets on the 1st)</span></td>
+                <td><strong><span class="ja">無制限</span><span class="en">Unlimited</span></strong></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">会議履歴の保持件数</span><span class="en">Saved Meeting History</span></strong></td>
+                <td><span class="ja">最大 3 件（不要な会議を削除すると空き枠が回復）</span><span class="en">Up to 3 meetings (delete old ones to free slots)</span></td>
+                <td><strong><span class="ja">無制限</span><span class="en">Unlimited</span></strong></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">話者・声紋の登録人数</span><span class="en">Registered Voiceprints</span></strong></td>
+                <td><span class="ja">最大 2 名まで</span><span class="en">Up to 2 speakers</span></td>
+                <td><strong><span class="ja">無制限</span><span class="en">Unlimited</span></strong></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">文字起こし精度・話者分離・用語辞書</span><span class="en">Transcription, Diarization &amp; Dictionary</span></strong></td>
+                <td><span class="ja">Pro と完全同一品質</span><span class="en">Identical accuracy to Pro</span></td>
+                <td><span class="ja">完全同一品質</span><span class="en">Identical accuracy</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">全 5 形式の書き出し（.docx / .md / .txt / .srt）</span><span class="en">All 5 Export Formats</span></strong></td>
+                <td><span class="ja">利用可能</span><span class="en">Included</span></td>
+                <td><span class="ja">利用可能</span><span class="en">Included</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">まとめスタイル・カスタムプロンプト</span><span class="en">Summary Styles &amp; Custom Prompts</span></strong></td>
+                <td><span class="ja">標準会議議事録（1種）</span><span class="en">Standard Meeting Minutes (1 preset)</span></td>
+                <td><strong><span class="ja">全 5 種＋カスタムプロンプト作成＋複数タブ比較</span><span class="en">All 5 styles + Custom Prompts + Multi-Tab Comparison</span></strong></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">英語テンプレート出力</span><span class="en">English Standard Template</span></strong></td>
+                <td>—</td>
+                <td><strong><span class="ja">対応</span><span class="en">Included</span></strong></td>
+              </tr>
+              <tr>
+                <td><strong><span class="ja">オフライン動作</span><span class="en">Offline Operation</span></strong></td>
+                <td><span class="ja">完全オフライン対応</span><span class="en">100% Offline</span></td>
+                <td><span class="ja">購入後はオフライン（機内モード）でも Pro 維持</span><span class="en">Pro status persists 100% offline (incl. Airplane Mode)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 13. Privacy & Storage -->
+      <section class="sec" id="privacy">
+        <div class="sec-hd">
+          <span class="badge">PRIVACY &amp; STORAGE</span>
+          <h1>
+            <span class="ja">データの保存場所とオフライン・プライバシー設計</span>
+            <span class="en">Local Storage &amp; Offline Privacy Architecture</span>
+          </h1>
+          <p>
+            <span class="ja">「外部サーバーへ送信する仕組み自体を持たない」ことを前提に設計しています。機密会議や個人情報の含まれる録音でも、社内規程に沿って安全に管理できます。</span>
+            <span class="en">Designed from the ground up with zero upload or telemetry functionality, so sensitive recordings stay strictly under your control.</span>
+          </p>
+        </div>
+
+        <ul class="clean-list">
+          <li><span class="ja"><strong>データ保存先フォルダ</strong>：標準では <code>%LOCALAPPDATA%\LocalVoiceSyncMinutes</code> 配下に、会議データ（<code>meetings/</code>）・声紋（<code>voiceprints.json</code>）・用語辞書（<code>dictionary.json</code>）・設定（<code>settings.json</code>）が保存されます。一般設定の「フォルダを開く」からいつでも確認・バックアップ・削除できます。</span><span class="en"><strong>Local Data Folder</strong>: By default, meetings (<code>meetings/</code>), voiceprints (<code>voiceprints.json</code>), dictionary (<code>dictionary.json</code>), and settings (<code>settings.json</code>) are saved under <code>%LOCALAPPDATA%\LocalVoiceSyncMinutes</code>. Open it anytime from Settings → Open Folder.</span></li>
+          <li><span class="ja"><strong>元の音声・動画ファイルは複製しません</strong>：取り込んだ元ファイルを参照して再生するため、ディスク容量を二重に消費しません。</span><span class="en"><strong>No Duplicate Media Copies</strong>: Original audio/video files are referenced directly rather than duplicated.</span></li>
+          <li><span class="ja"><strong>通信が発生するのは Microsoft Store の購入・復元時のみ</strong>：アプリ同梱の AI モデルがすべて PC 内で動作するため、通常利用時の通信は一切ありません。Microsoft Store での Pro 購入・復元時のみ、Microsoft 公式の課金 API を通じて認証が行われます。</span><span class="en"><strong>Network Used Only for Microsoft Store Purchase/Restore</strong>: All AI models are bundled locally. Network access is used solely when you click Purchase Pro or Restore Purchases via the official Microsoft Store API.</span></li>
+        </ul>
+        <p>
+          <span class="ja">詳しい記載は <a href="PRIVACY">プライバシーポリシー</a> をご覧ください。</span>
+          <span class="en">For full details, please see the <a href="PRIVACY">Privacy Policy</a>.</span>
+        </p>
+      </section>
+
+      <!-- 14. FAQ & Contact -->
+      <section class="sec" id="faq">
+        <div class="sec-hd">
+          <span class="badge">FAQ &amp; SUPPORT</span>
+          <h1>
+            <span class="ja">よくある質問（FAQ）・お問い合わせ</span>
+            <span class="en">Frequently Asked Questions &amp; Support</span>
+          </h1>
+        </div>
+
+        <details class="faq-item" open>
+          <summary>
+            <span class="ja">Q. インターネットに接続していない（機内モードの）PC でも使えますか？</span>
+            <span class="en">Q. Does it work completely offline (such as in Airplane Mode)?</span>
+          </summary>
+          <div class="faq-body">
+            <span class="ja">はい、使えます。文字起こし・話者分離・声紋照合・議事録生成・英語翻訳・ファイル書き出しのすべてが PC 内で完結します。Pro を一度購入・復元した後は、Pro 状態も端末内に保護キャッシュされるため、機内モードのまま使い続けられます。</span>
+            <span class="en">Yes. Transcription, speaker separation, voiceprint matching, minutes generation, English translation, and exports all run locally on your PC. Once Pro is purchased or restored, your unlocked status is cached securely on your PC and continues working offline.</span>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span class="ja">Q. 処理にはどれくらい時間がかかりますか？ GPU（グラフィックボード）は必要ですか？</span>
+            <span class="en">Q. How long does processing take, and do I need a dedicated GPU?</span>
+          </summary>
+          <div class="faq-body">
+            <span class="ja">専用の GPU は不要で、一般的な Windows PC の CPU のみで動作します。処理時間はお使いの CPU 性能に依存します。「一般設定」→「PC 処理速度目安」で、お使いの PC で 60 分の音声を処理する目安時間を確認できます。</span>
+            <span class="en">No dedicated GPU is required — everything runs on your Windows PC's CPU. Processing time depends on CPU speed; check <strong>Settings → PC Benchmark</strong> to see the estimated time for a 60-minute recording on your PC.</span>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span class="ja">Q. 同じ人の発言が「話者1」「話者2」に分かれてしまいました。直せますか？</span>
+            <span class="en">Q. One person was split into "Speaker 1" and "Speaker 2". How can I fix it?</span>
+          </summary>
+          <div class="faq-body">
+            <span class="ja">はい。会議詳細（STEP 1）の話者パネルにある「統合」ボタンから、2つの話者を 1 人へまとめて統合できます。また、取り込み時に「話者人数」がわかっている場合は人数を指定しておくと、最初からより安定して分離できます。</span>
+            <span class="en">Yes. Use the <strong>Merge</strong> button on the Speaker panel in STEP 1 to combine them into a single speaker. Entering the exact speaker count during import also helps prevent over-splitting.</span>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span class="ja">Q. 無料プランで会議が 3 件に達しました。もう試せませんか？</span>
+            <span class="en">Q. I reached 3 saved meetings on the Free plan. Can I still keep testing?</span>
+          </summary>
+          <div class="faq-body">
+            <span class="ja">いいえ、会議一覧から不要な会議を削除すると保持枠が空き、その月の残り処理時間（月 60 分）の範囲内で新しい会議を取り込めます。必要な議事録は削除前に Word（<code>.docx</code>）などで書き出して手元に保存しておくことをおすすめします。</span>
+            <span class="en">Yes! Deleting an older meeting frees up a slot so you can import new recordings within your 60-minute monthly allowance. Be sure to export any minutes you want to keep before deleting.</span>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span class="ja">Q. 元の音声ファイルを別フォルダへ移動したら再生できなくなりました。</span>
+            <span class="en">Q. Playback stopped working after I moved the original audio file.</span>
+          </summary>
+          <div class="faq-body">
+            <span class="ja">会議詳細（STEP 1）の音声バー右端にある「参照元 ▾」を開き、「再指定」ボタンから移動先のファイルを選び直すだけで再び連動再生できるようになります。</span>
+            <span class="en">Open <strong>Source ▾</strong> on the right side of the STEP 1 audio bar and click <strong>Relink</strong> to point to the file's new location.</span>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span class="ja">Q. PC を買い替えたり、アプリを再インストールしたときの Pro 復元方法は？</span>
+            <span class="en">Q. How do I restore Pro on a new PC or after reinstalling?</span>
+          </summary>
+          <div class="faq-body">
+            <span class="ja">購入時と同じ Microsoft アカウントで Microsoft Store にサインインした状態で、アプリ内の「プラン」または「一般設定」画面にある<strong>「購入を復元」</strong>ボタンをクリックしてください。買い切り購入のため追加料金はかかりません。</span>
+            <span class="en">Sign in to Microsoft Store with the same Microsoft account used for your original purchase, then click <strong>Restore Purchases</strong> on the <strong>Plans</strong> or <strong>Settings</strong> screen. No additional payment is needed.</span>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span class="ja">Q. 不具合の報告や機能リクエストはどこから送れますか？</span>
+            <span class="en">Q. Where can I report a bug or request a feature?</span>
+          </summary>
+          <div class="faq-body">
+            <span class="ja"><a href="https://github.com/SynArrowz/AppSupport/issues" target="_blank" rel="noopener">GitHub Issues（SynArrowz/AppSupport）</a> からお気軽にご連絡ください。発生した画面や操作手順を添えていただけるとスムーズに確認できます。</span>
+            <span class="en">Please open an issue on <a href="https://github.com/SynArrowz/AppSupport/issues" target="_blank" rel="noopener">GitHub Issues (SynArrowz/AppSupport)</a>. Including the screen name and steps to reproduce helps us investigate quickly.</span>
+          </div>
+        </details>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-links">
+      <a href="HELP"><span class="ja">ヘルプ概要（Markdown）</span><span class="en">Help Summary</span></a>
+      <a href="PRIVACY"><span class="ja">プライバシーポリシー</span><span class="en">Privacy Policy</span></a>
+      <a href="https://github.com/SynArrowz/AppSupport/issues" target="_blank" rel="noopener"><span class="ja">お問い合わせ（GitHub Issues）</span><span class="en">Contact (GitHub Issues)</span></a>
+      <a href="../"><span class="ja">SynArrowz サポートトップへ</span><span class="en">Back to SynArrowz Support Home</span></a>
+    </div>
+    <p>&copy; SynArrowz — LocalVoice Sync Minutes</p>
+  </footer>
+
+  <!-- Click-to-Zoom Lightbox -->
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()" role="dialog" aria-modal="true">
+    <div class="lightbox-inner">
+      <img id="lightboxImg" src="" alt="">
+      <div class="lightbox-cap" id="lightboxCap"></div>
+    </div>
+  </div>
+
+  <script>
+    function sw(l) {
+      const lang = l === 'en' ? 'en' : 'ja';
+      document.body.classList.remove('lang-ja', 'lang-en');
+      document.body.classList.add('lang-' + lang);
+      document.documentElement.lang = lang;
+      document.getElementById('btnLangJa').classList.toggle('on', lang === 'ja');
+      document.getElementById('btnLangEn').classList.toggle('on', lang === 'en');
+      try { localStorage.setItem('lvsm_guide_lang', lang); } catch (e) {}
+    }
+
+    function toggleMenu() {
+      document.getElementById('sidebarToc').classList.toggle('open');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+
+    // Initialize language from ?lang= query or localStorage
+    (function initLang() {
+      const params = new URLSearchParams(window.location.search);
+      const qLang = params.get('lang');
+      if (qLang === 'en' || qLang === 'ja') {
+        sw(qLang);
+        return;
+      }
+      try {
+        const saved = localStorage.getItem('lvsm_guide_lang');
+        if (saved === 'en' || saved === 'ja') sw(saved);
+      } catch (e) {}
+    })();
+
+    // Close mobile menu when a TOC link is clicked
+    document.querySelectorAll('#sidebarToc a').forEach(a => {
+      a.addEventListener('click', () => {
+        document.getElementById('sidebarToc').classList.remove('open');
+      });
+    });
+
+    // Attach click-to-zoom lightbox to every guide screenshot
+    document.querySelectorAll('figure.shot img').forEach(img => {
+      img.addEventListener('click', () => {
+        const fig = img.closest('figure');
+        const capEl = fig ? fig.querySelector('figcaption') : null;
+        document.getElementById('lightboxImg').src = img.src;
+        document.getElementById('lightboxImg').alt = img.alt;
+        document.getElementById('lightboxCap').textContent = capEl ? capEl.innerText.trim() : img.alt;
+        document.getElementById('lightbox').classList.add('open');
+      });
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeLightbox();
+    });
+
+    // Scroll spy for sidebar navigation
+    window.addEventListener('scroll', () => {
+      const secs = [...document.querySelectorAll('.sec')];
+      const lis = [...document.querySelectorAll('.nav-li')];
+      let cur = 'overview';
+      const y = window.scrollY + 140;
+      secs.forEach(s => { if (y >= s.offsetTop) cur = s.id; });
+      lis.forEach(li => li.classList.toggle('on', li.id === 'm-' + cur));
+    }, { passive: true });
+  </script>
+</body>
+</html>

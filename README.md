@@ -21,6 +21,15 @@ A visual modeling tool for managing tasks and personnel in a single location, al
 - 🔒 **[プライバシーポリシー / Privacy Policy](MultiNodeSyncBuilder/PRIVACY.md)**
 
 ---
+## 🎙️ LocalVoice Sync Minutes
+会議やインタビューの音声・動画から、文字起こし・声による話者分離と実名表示・議事録作成までをPC内だけで完結できる完全オフラインWindowsアプリケーション。
+A 100% offline Windows application that transcribes audio and video recordings, separates speakers by voice with automatic real-name labeling, and creates structured meeting minutes completely locally on your PC.
+
+- 📖 **[使い方・ヘルプ（画像付きガイド） / Manual (Visual Guide)](LocalVoiceSyncMinutes/index.html)**
+- 📝 **[ヘルプ概要（Markdown） / Help Summary](LocalVoiceSyncMinutes/HELP.md)**
+- 🔒 **[プライバシーポリシー / Privacy Policy](LocalVoiceSyncMinutes/PRIVACY.md)**
+
+---
 
 ## 📧 お問い合わせ / Contact
 - 🐛 **[不具合報告・ご要望 / Bug Reports & Feature Requests (GitHub Issue)](https://github.com/SynArrowz/AppSupport/issues)**
