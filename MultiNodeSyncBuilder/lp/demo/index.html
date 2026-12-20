@@ -1,0 +1,2422 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>MultiNode Sync Builder — Live Interactive Web Demo</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        window.onerror = function(message, source, lineno, colno, error) {
+            if (window.chrome && window.chrome.webview) {
+                window.chrome.webview.postMessage({
+                    type: "ConsoleError",
+                    message: message,
+                    source: source,
+                    lineno: lineno,
+                    colno: colno,
+                    stack: error ? error.stack : ""
+                });
+            }
+        };
+    </script>
+    <script src="d3.v7.min.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --secondary: #64748b;
+            --secondary-hover: #475569;
+            --success: #10b981;
+            --success-hover: #059669;
+            --bg-color: #f1f5f9;
+            --surface: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --font-main: 'Inter', 'Segoe UI', sans-serif;
+            --radius-md: 8px;
+            --radius-sm: 6px;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            
+            /* Sidebar (Light Theme) */
+            --sidebar-bg: #ffffff;
+            --sidebar-text: #1e293b;
+            --sidebar-border: #e2e8f0;
+            --sidebar-hover: rgba(0,0,0,0.04);
+            --sidebar-active-bg: rgba(99, 102, 241, 0.1);
+            --sidebar-muted: #64748b;
+            --sidebar-input-bg: #f8fafc;
+            --sidebar-input-border: #cbd5e1;
+
+            /* Draggable Panel (Light Theme) */
+            --panel-bg: rgba(255, 255, 255, 0.93);
+            --panel-border: rgba(0, 0, 0, 0.08);
+            --panel-header-bg: rgba(248, 250, 252, 0.95);
+            --panel-text: #1e293b;
+            --panel-muted: #64748b;
+            --panel-hover: rgba(0, 0, 0, 0.05);
+            --panel-divider: rgba(0, 0, 0, 0.1);
+            --panel-input-bg: rgba(0, 0, 0, 0.05);
+
+            /* Project Tabs Theme variables (Light) */
+            --tabs-bg: #e2e8f0;
+            --tab-bg: #f1f5f9;
+            --tab-text: #64748b;
+            --tab-hover-bg: #ffffff;
+            --tab-hover-text: #1e293b;
+            --tab-active-bg: #ffffff;
+            --tab-active-text: #6366f1;
+            --tab-border: #e2e8f0;
+            --proj-bg: #f1f5f9;
+            --proj-text: #475569;
+            --proj-active-bg: #e8edff;
+            --proj-active-text: #3730a3;
+            --tab-add-color: #64748b;
+            --tab-add-hover-color: #6366f1;
+            --tab-add-hover-bg: rgba(255, 255, 255, 0.5);
+
+            /* Graph Elements */
+            --node-label-color: #1e293b;
+        }
+
+        /* ===== DARK THEME OVERRIDES ===== */
+        [data-theme="dark"] {
+            --bg-color: #0d1117;
+            --surface: #161b22;
+            --text: #e6edf3;
+            --text-light: #8b949e;
+            --border: #30363d;
+            
+            /* Sidebar (Dark Theme) */
+            --sidebar-bg: #0f172a;
+            --sidebar-text: #f8fafc;
+            --sidebar-border: #1e293b;
+            --sidebar-hover: rgba(255,255,255,0.05);
+            --sidebar-active-bg: rgba(99, 102, 241, 0.15);
+            --sidebar-muted: #94a3b8;
+            --sidebar-input-bg: rgba(255,255,255,0.05);
+            --sidebar-input-border: #1e293b;
+
+            /* Draggable Panel (Dark Theme) */
+            --panel-bg: rgba(30, 41, 59, 0.93);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --panel-header-bg: rgba(15, 23, 42, 0.4);
+            --panel-text: #f8fafc;
+            --panel-muted: #94a3b8;
+            --panel-hover: rgba(255,255,255,0.05);
+            --panel-divider: rgba(255,255,255,0.1);
+            --panel-input-bg: rgba(255,255,255,0.1);
+
+            /* Project Tabs Theme variables (Dark) */
+            --tabs-bg: #010409;
+            --tab-bg: #161b22;
+            --tab-text: #8b949e;
+            --tab-hover-bg: #21262d;
+            --tab-hover-text: #e6edf3;
+            --tab-active-bg: #0d1117;
+            --tab-active-text: #6366f1;
+            --tab-border: #30363d;
+            --proj-bg: #161b22;
+            --proj-text: #8b949e;
+            --proj-active-bg: #21262d;
+            --proj-active-text: #e6edf3;
+            --tab-add-color: #8b949e;
+            --tab-add-hover-color: #6366f1;
+            --tab-add-hover-bg: rgba(99, 102, 241, 0.1);
+
+            /* Graph Elements */
+            --node-label-color: #e6edf3;
+        }
+        
+        /* SVG Graph Dark Mode Elements */
+        [data-theme="dark"] body { background-color: var(--bg-color); color: var(--text); }
+        [data-theme="dark"] #main-content { background: var(--bg-color); }
+        [data-theme="dark"] #controls { background: rgba(13, 17, 23, 0.97); border-bottom-color: var(--border); }
+        [data-theme="dark"] .project-tabs-container { background: var(--tabs-bg); border-color: var(--border); }
+        [data-theme="dark"] .view-toggle { background: var(--surface); border-color: var(--border); }
+        [data-theme="dark"] .view-btn { color: var(--text-light); }
+        [data-theme="dark"] .view-btn.active { background: var(--bg-color); color: var(--primary); }
+        [data-theme="dark"] .axis-selector select { background: var(--surface); color: var(--text); border-color: var(--border); }
+        [data-theme="dark"] .btn-undo-redo { background: var(--surface); border-color: var(--border); color: var(--text-light); }
+        [data-theme="dark"] .btn-undo-redo:hover:not(:disabled) { background: var(--panel-hover); }
+        [data-theme="dark"] .btn-util { background: var(--surface); border-color: var(--border); color: var(--text-light); }
+        [data-theme="dark"] .btn-util:hover { background: var(--panel-hover); color: var(--text); border-color: var(--border); }
+        [data-theme="dark"] .btn-tab { background: var(--surface); border-color: var(--border); color: var(--text-light); }
+        [data-theme="dark"] .btn-tab:hover { background: var(--panel-hover); color: var(--text); border-color: var(--border); }
+        [data-theme="dark"] .graph-search-wrap input { background: var(--surface); border-color: var(--border); color: var(--text); }
+        [data-theme="dark"] .graph-search-wrap input:focus { background: var(--panel-hover); }
+        [data-theme="dark"] .graph-search-wrap .search-results { background: var(--surface); border-color: var(--border); }
+        [data-theme="dark"] .search-result-item { color: var(--text); }
+        [data-theme="dark"] .search-result-item:hover { background: var(--panel-hover); }
+        [data-theme="dark"] #graph-container { background: var(--bg-color); }
+        [data-theme="dark"] #graph-container svg { background: var(--bg-color); }
+        [data-theme="dark"] .table-view-container { background: var(--bg-color); }
+        [data-theme="dark"] .data-table { background: var(--surface); border-color: var(--border); }
+        [data-theme="dark"] .data-table th { background: var(--panel-hover); color: var(--text-light); border-color: var(--border); }
+        [data-theme="dark"] .data-table td { border-color: var(--border); color: var(--text); }
+        [data-theme="dark"] .data-table tbody tr:hover { background: var(--panel-hover); }
+        [data-theme="dark"] .data-table input[type="text"], [data-theme="dark"] .data-table select { background: var(--panel-input-bg); border-color: var(--border); color: var(--text); }
+        [data-theme="dark"] .data-table input[type="text"]:focus, [data-theme="dark"] .data-table select:focus { background: var(--surface); }
+        [data-theme="dark"] .master-item-pill { background: var(--panel-input-bg); border-color: var(--border); }
+        [data-theme="dark"] .master-item-pill input { color: var(--text); }
+        [data-theme="dark"] .master-item-pill input:hover, [data-theme="dark"] .master-item-pill input:focus { background: var(--border); }
+        [data-theme="dark"] .add-master-item-box input { background: var(--panel-input-bg); border-color: var(--border); color: var(--text); }
+        [data-theme="dark"] .csv-actions label { background: var(--surface); border-color: var(--border); color: var(--text-light); }
+        [data-theme="dark"] .csv-actions label:hover { background: var(--panel-hover); color: var(--text); }
+        [data-theme="dark"] #main-content button.btn-secondary { color: var(--text-light); border-color: var(--border); background: var(--surface); }
+        [data-theme="dark"] #main-content button.btn-secondary:hover { background: var(--panel-hover); color: var(--text); }
+        [data-theme="dark"] #main-content button.btn-primary { background: var(--panel-input-bg); color: var(--text); border-color: var(--border); }
+        [data-theme="dark"] #main-content button.btn-primary:hover { background: var(--border); border-color: var(--text-light); }
+        [data-theme="dark"] .mode-toggle { background: rgba(99, 102, 241, 0.15); }
+        [data-theme="dark"] #master-grid-table th, [data-theme="dark"] #project-fields-grid-table th { background: var(--panel-hover); }
+        [data-theme="dark"] h2[style*="color: var(--text)"] { color: #e6edf3; }
+
+        /* Theme toggle button */
+        #btn-theme-toggle {
+            width: 36px; height: 36px; padding: 0;
+            border-radius: 50%;
+            background: var(--surface); border: 1px solid var(--border);
+            color: var(--text-light); font-size: 16px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            flex: none; box-shadow: var(--shadow-sm);
+            transform-style: preserve-3d;
+        }
+        #btn-theme-toggle:hover { transform: rotate(20deg) scale(1.1); background: #f1f5f9; color: var(--text); border-color: #cbd5e1; box-shadow: var(--shadow-md); }
+        [data-theme="dark"] #btn-theme-toggle { background: #21262d; border-color: #30363d; color: #f0c060; }
+        [data-theme="dark"] #btn-theme-toggle:hover { background: #30363d; border-color: #484f58; }
+
+        body { font-family: var(--font-main); margin: 0; padding: 0; background-color: var(--bg-color); color: var(--text); display: flex; height: 100vh; overflow: hidden; -webkit-font-smoothing: antialiased; }
+        
+        /* Sidebar */
+        #sidebar { width: 360px; min-width: 360px; box-sizing: border-box; flex-shrink: 0; background: var(--sidebar-bg); color: var(--sidebar-text); border-right: 1px solid var(--sidebar-border); padding: 0; display: flex; flex-direction: column; overflow-y: auto; z-index: 20; transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: var(--shadow-lg); }
+        #sidebar.collapsed { margin-left: -360px; box-shadow: none; }
+        #sidebar h3 { margin: 0 0 15px 0; font-size: 15px; font-weight: 600; color: var(--sidebar-text); padding-bottom: 12px; border-bottom: 1px solid var(--sidebar-border); letter-spacing: 0.02em; }
+        
+        /* Tabs within Sidebar */
+        .tabs { display: flex; border-bottom: 1px solid var(--sidebar-border); flex-shrink: 0; background: var(--sidebar-hover); }
+        .tab-btn { flex: 1; padding: 14px 10px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--sidebar-muted); border-bottom: 2px solid transparent; transition: all 0.2s ease; }
+        .tab-btn:hover { background: var(--sidebar-hover); color: var(--sidebar-text); }
+        .tab-btn.active { color: var(--primary); border-bottom: 2px solid var(--primary); background: var(--sidebar-active-bg); }
+        .tab-content { display: none; flex-direction: column; gap: 20px; padding: 24px; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: flex; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        @keyframes graph-plump {
+            0% {
+                transform: scale(1);
+            }
+            15% {
+                transform: scale(0.98) translate(2px, 1px);
+            }
+            30% {
+                transform: scale(1.01) translate(-3px, -1px);
+            }
+            45% {
+                transform: scale(0.993) translate(1.5px, 0.5px);
+            }
+            60% {
+                transform: scale(1.004) translate(-0.8px, -0.2px);
+            }
+            75% {
+                transform: scale(0.998) translate(0.3px, 0.1px);
+            }
+            90% {
+                transform: scale(1.001) translate(-0.1px, 0);
+            }
+            100% {
+                transform: scale(1) translate(0, 0);
+            }
+        }
+
+        .graph-plump-active {
+            animation: graph-plump 0.65s cubic-bezier(0.25, 0.8, 0.25, 1) both;
+            transform-origin: center center;
+            transform-box: fill-box;
+        }
+
+        /* Forms */
+        .form-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+        .form-group label { font-size: 12px; font-weight: 600; color: var(--sidebar-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+        .form-group input[type="text"], .form-group select, .form-group textarea { padding: 10px 12px; background: var(--sidebar-input-bg); border: 1px solid var(--sidebar-input-border); border-radius: var(--radius-sm); font-size: 14px; color: var(--sidebar-text); outline: none; transition: border-color 0.2s, box-shadow 0.2s; font-family: var(--font-main); }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2); background: var(--sidebar-bg); }
+        .form-group input::placeholder, .form-group textarea::placeholder { color: var(--sidebar-muted); }
+        
+        /* Buttons */
+        .btn-group { display: flex; gap: 12px; margin-top: 10px; }
+        button { padding: 10px 16px; border: 1px solid transparent; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; cursor: pointer; color: white; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap; font-family: var(--font-main); }
+        .btn-group button { flex: 1; }
+        button:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+        button:active { transform: translateY(0); box-shadow: none; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+        
+        .btn-primary { background-color: var(--primary); } .btn-primary:hover { background-color: var(--primary-hover); }
+        .btn-danger { background-color: var(--danger); } .btn-danger:hover { background-color: var(--danger-hover); }
+        .btn-secondary { background-color: transparent; border-color: var(--sidebar-border); color: var(--sidebar-muted); } .btn-secondary:hover { background-color: var(--sidebar-hover); color: var(--sidebar-text); }
+        .btn-success { background-color: var(--success); } .btn-success:hover { background-color: var(--success-hover); }
+
+        /* Specific light-mode buttons for main area */
+        #main-content button.btn-secondary { color: var(--text-light); border-color: var(--border); }
+        #main-content button.btn-secondary:hover { background-color: #f1f5f9; color: var(--text); }
+        #main-content button.btn-primary { background-color: var(--surface); color: var(--text); border-color: var(--border); }
+        #main-content button.btn-primary:hover { background-color: #f8fafc; border-color: #cbd5e1; color: var(--primary); }
+        #main-content button.btn-success { background-color: var(--success); color: white; border-color: transparent; }
+
+        /* Links Container */
+        #existing-links-container { background: var(--sidebar-hover); border: 1px solid var(--sidebar-border); border-radius: var(--radius-sm); padding: 8px; max-height: 140px; overflow-y: auto; }
+        .link-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--sidebar-input-bg); border: 1px solid var(--sidebar-border); border-radius: var(--radius-sm); margin-bottom: 6px; font-size: 13px; transition: background 0.2s; }
+        .link-item:hover { background: var(--sidebar-hover); }
+        .link-item span { flex: 1; margin-right: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sidebar-text); }
+        .btn-unlink { background: transparent; color: #ef4444; border: 1px solid transparent; padding: 4px; border-radius: 4px; font-size: 14px; cursor: pointer; flex: none; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+        .btn-unlink:hover { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); }
+
+        
+        .filter-group { border-top: 1px dashed var(--sidebar-border); padding-top: 12px; margin-top: 8px; }
+        .filter-group label { color: var(--sidebar-muted); }
+
+        /* Project Tabs */
+        .project-tabs-container { display: flex; background: var(--tabs-bg, #e2e8f0); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; padding: 4px 6px 0 6px; gap: 4px; }
+        .project-tabs-container::-webkit-scrollbar { display: none; }
+        .project-tab { padding: 6px 12px; font-size: 12px; font-weight: 600; color: var(--tab-text); cursor: pointer; background: var(--tab-bg); border-radius: 6px 6px 0 0; display: flex; align-items: center; gap: 6px; transition: all 0.2s; position: relative; border: 1px solid transparent; border-bottom: none; }
+        .project-tab:hover { background: var(--tab-hover-bg); color: var(--tab-hover-text); }
+        .project-tab.active { background: var(--tab-active-bg); color: var(--tab-active-text); border-color: var(--tab-border); padding-bottom: 7px; margin-bottom: -1px; box-shadow: 0 -2px 10px rgba(0,0,0,0.02); }
+        /* Project label */
+        .proj-label { background: var(--proj-bg); color: var(--proj-text); }
+        .proj-label.active { background: var(--proj-active-bg); color: var(--proj-active-text); }
+        .project-tab-add { padding: 4px 8px; background: transparent; border: none; cursor: pointer; font-size: 14px; font-weight: bold; color: var(--tab-add-color); transition: 0.2s; border-radius: 6px 6px 0 0; margin-bottom: 1px; }
+        .project-tab-add:hover { color: var(--tab-add-hover-color); background: var(--tab-add-hover-bg); }
+        .project-tab-menu-btn { background: transparent; border: none; cursor: pointer; color: inherit; opacity: 0; padding: 1px; font-size: 12px; border-radius: 4px; transition: 0.2s; margin-left: 4px; }
+        .project-tab:hover .project-tab-menu-btn { opacity: 0.5; }
+        .project-tab-menu-btn:hover { opacity: 1 !important; color: var(--danger); background: rgba(239, 68, 68, 0.1); }
+
+        /* Main Content & Controls */
+        #main-content { flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; background: var(--bg-color); }
+        #controls { padding: 12px 20px; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; z-index: 1005; flex-wrap: wrap; box-shadow: 0 1px 3px rgba(0,0,0,0.02); }
+        #btn-toggle-sidebar { background: var(--surface); border: 1px solid var(--border); padding: 8px; border-radius: var(--radius-sm); cursor: pointer; font-size: 16px; color: var(--text-light); transition: 0.2s; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: none; }
+        #btn-toggle-sidebar:hover { background: var(--bg-color); color: var(--text); border-color: var(--border); }
+        
+        .view-toggle { display: flex; align-items: center; background: var(--bg-color); padding: 4px; border-radius: var(--radius-md); border: 1px solid var(--border); }
+        .view-btn { padding: 8px 16px; border: none; background: transparent; font-size: 13px; cursor: pointer; font-weight: 600; color: var(--text-light); transition: 0.2s; border-radius: var(--radius-sm); box-shadow: none !important; transform: none !important; }
+        .view-btn:hover { color: var(--text); }
+        .view-btn.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm) !important; }
+ 
+        .axis-selector { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--text-light); border-left: 1px solid var(--border); padding-left: 16px; margin-left: 8px; }
+        .axis-selector select { padding: 6px 12px; border: 1px solid var(--border); border-radius: 20px; background-color: var(--surface); font-size: 12px; font-weight: 600; color: var(--text); outline: none; cursor: pointer; transition: 0.2s; }
+        .axis-selector select:hover { border-color: var(--border); }
+        
+        .mode-toggle { display: flex; align-items: center; gap: 8px; background: rgba(99, 102, 241, 0.1); padding: 8px 16px; border-radius: 20px; border: 1px solid rgba(99, 102, 241, 0.2); cursor: pointer; transition: 0.2s; }
+        .mode-toggle:hover { background: rgba(99, 102, 241, 0.15); }
+        .mode-toggle label { font-size: 12px; font-weight: 700; color: var(--primary); margin: 0; cursor: pointer; }
+        .mode-toggle input { cursor: pointer; width: 16px; height: 16px; accent-color: var(--primary); }
+        
+        .control-btn-group { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+        .btn-util { padding: 8px 14px; border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text-light); white-space: nowrap; }
+        .btn-util:hover { background: var(--bg-color); color: var(--text); border-color: var(--border); }
+        .btn-util:active { transform: translateY(0); }
+        .btn-tab { padding: 8px 14px; border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text-light); white-space: nowrap; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-tab:hover { background: var(--bg-color); color: var(--text); border-color: var(--border); }
+        .btn-tab.active { background: var(--primary) !important; color: white !important; border-color: var(--primary) !important; }
+        .btn-tab.active:hover { background: var(--primary-hover) !important; border-color: var(--primary-hover) !important; }
+        .btn-danger-util { color: var(--danger) !important; border-color: rgba(239,68,68,0.3) !important; }
+        .btn-danger-util:hover { background: rgba(239,68,68,0.05) !important; border-color: var(--danger) !important; }
+        
+        /* Undo/Redo */
+        .btn-undo-redo { padding: 8px; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; color: var(--text-light); transition: 0.2s; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; box-shadow: var(--shadow-sm); }
+        .btn-undo-redo:hover:not(:disabled) { background: var(--bg-color); color: var(--primary); border-color: var(--border); transform: translateY(-1px); }
+        .btn-undo-redo:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+ 
+        /* Graph Search */
+        .graph-search-wrap { position: relative; display: flex; align-items: center; margin-left: 10px; }
+        .graph-search-wrap input { padding: 8px 16px 8px 36px; border: 1px solid var(--border); border-radius: 20px; font-size: 13px; width: 160px; outline: none; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); background: var(--bg-color); font-family: var(--font-main); color: var(--text); }
+        .graph-search-wrap input:focus { border-color: var(--primary); width: 240px; background: var(--surface); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15); }
+        .graph-search-wrap .search-icon { position: absolute; left: 14px; font-size: 14px; color: var(--text-light); pointer-events: none; }
+        .graph-search-wrap .search-results { position: absolute; top: calc(100% + 8px); left: 0; right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); max-height: 250px; overflow-y: auto; z-index: 100; box-shadow: var(--shadow-lg); display: none; }
+        .graph-search-wrap .search-results.visible { display: block; animation: fadeIn 0.2s ease; }
+        .search-result-item { padding: 10px 14px; cursor: pointer; font-size: 13px; border-bottom: 1px solid var(--border); transition: background 0.15s; color: var(--text); }
+        .search-result-item:hover, .search-result-item.active { background: var(--panel-hover); color: var(--primary); }
+        .search-result-item:last-child { border-bottom: none; }
+        .search-result-item .match-highlight { color: var(--primary); font-weight: 700; background: rgba(99, 102, 241, 0.1); padding: 0 2px; border-radius: 2px; }
+ 
+        /* Graph Area */
+        #graph-container { flex: 1; width: 100%; height: 100%; display: block; position: relative; background: radial-gradient(circle at center, var(--bg-color) 0%, var(--border) 100%); }
+        svg { width: 100%; height: 100%; display: block; cursor: grab; }
+        svg:active { cursor: grabbing; }
+        
+        .node-label { fill: var(--node-label-color); font-weight: 600; font-family: var(--font-main); transition: fill 0.3s; }
+        .axis-title { fill: var(--text); font-weight: bold; font-size: 16px; font-family: var(--font-main); transition: fill 0.3s; }
+        .axis-label { fill: var(--text-light); font-weight: bold; font-size: 14px; font-family: var(--font-main); transition: fill 0.3s; }
+        .axis-line { stroke: var(--border); stroke-dasharray: 4,4; transition: stroke 0.3s; }
+
+        .link { transition: stroke-width 0.2s, opacity 0.2s, stroke 0.2s; }
+        .link-group { pointer-events: auto; }
+        .link-group:hover .link { stroke: var(--danger) !important; stroke-width: 4px !important; opacity: 1 !important; }
+        .link-group:hover .link-delete-btn { opacity: 1 !important; pointer-events: auto !important; }
+        .link-delete-btn { transition: opacity 0.2s ease; opacity: 0; pointer-events: none; }
+        .link-delete-btn circle { transition: r 0.15s ease, stroke-width 0.15s ease; }
+        .link-delete-btn text { transition: font-size 0.15s ease; }
+        .link-delete-btn:hover circle { r: 12px; stroke-width: 2px; }
+        .link-delete-btn:hover text { font-size: 13px; }
+        
+        
+        .node-group { cursor: grab; transition: opacity 0.3s; }
+        .node-group:active { cursor: grabbing; }
+        .node-group.link-mode { cursor: crosshair; }
+        .node-path { transition: stroke-width 0.2s, stroke 0.2s; }
+        .temp-line { pointer-events: none; opacity: 0.8; }
+        
+        #tooltip { position: absolute; opacity: 0; background: rgba(15, 23, 42, 0.95); color: white; padding: 12px 16px; border-radius: var(--radius-md); font-size: 13px; font-weight: 500; pointer-events: none; z-index: 99999; box-shadow: var(--shadow-lg); transition: opacity 0.2s, transform 0.1s; line-height: 1.5; backdrop-filter: blur(4px); }
+        
+        /* Draggable Panel (Glassmorphism) - Compacted to match scale panel */
+        .draggable-panel { position: absolute; bottom: 24px; left: 24px; background: var(--panel-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--panel-border); border-radius: 16px; box-shadow: var(--shadow-lg); z-index: 10; width: 320px; font-size: 11px; pointer-events: auto; display: flex; flex-direction: column; overflow: hidden; transition: box-shadow 0.2s; color: var(--panel-text); font-family: var(--font-main); }
+        .panel-header { display: flex; align-items: center; background: var(--panel-header-bg); border-bottom: 1px solid var(--panel-border); }
+        .drag-handle { padding: 8px 12px; cursor: grab; color: var(--panel-muted); user-select: none; font-size: 14px; line-height: 1; transition: color 0.2s; }
+        .drag-handle:hover { color: var(--panel-text); }
+        .drag-handle:active { cursor: grabbing; }
+        .panel-minimize-btn { background: transparent; border: none; color: var(--panel-muted); cursor: pointer; padding: 8px 12px; font-size: 10px; font-weight: bold; display: flex; align-items: center; justify-content: center; transition: all 0.2s; outline: none; user-select: none; }
+        .panel-minimize-btn:hover { background: rgba(148, 163, 184, 0.15); color: var(--panel-text); }
+        .draggable-panel.minimized > *:not(.panel-header) { display: none !important; }
+        .draggable-panel.minimized { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+        .panel-tabs { display: flex; flex: 1; }
+        .panel-tab { flex: 1; padding: 8px 0; border: none; background: transparent; cursor: pointer; font-size: 11px; font-weight: 700; color: var(--panel-muted); border-bottom: 2px solid transparent; transition: all 0.2s; outline: none; margin: 0; text-transform: uppercase; letter-spacing: 0.05em; }
+        .panel-tab.active { color: var(--primary); border-bottom-color: var(--primary); background: rgba(99, 102, 241, 0.08); }
+        .panel-tab:hover:not(.active) { background: var(--panel-hover); color: var(--panel-text); }
+        .panel-body { padding: 10px 14px; }
+        .info-content { display: none; }
+        .info-content.active { display: block; animation: fadeIn 0.3s ease; }
+        .stat-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--panel-divider); font-size: 11px; }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: var(--panel-muted); font-weight: 600; }
+        .stat-value { font-weight: 700; color: var(--panel-text); }
+        .stat-section-title { font-weight: 700; color: var(--panel-muted); margin-top: 8px; margin-bottom: 6px; padding-bottom: 2px; border-bottom: 1px solid var(--panel-divider); font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+        .stat-clickable { cursor: pointer; color: var(--primary); transition: color 0.2s; }
+        .stat-clickable:hover { color: var(--primary-hover); text-decoration: underline; }
+ 
+        /* Draggable Panel Selects */
+        #info-content-legend select { width: 100%; padding: 4px 6px; background: var(--panel-input-bg); border: 1px solid var(--panel-divider); border-radius: var(--radius-sm); color: var(--panel-text); font-size: 11px; font-family: var(--font-main); outline: none; cursor: pointer; margin-bottom: 8px; }
+        #info-content-legend select option { background: var(--surface); color: var(--text); }
+
+        /* Global select option colors to prevent invisible white-on-white text in WebView2 dropdowns */
+        select option {
+            background-color: var(--surface) !important;
+            color: var(--text) !important;
+        }
+
+        /* Node Detail Panel inputs styling */
+        #node-detail-panel select,
+        #node-detail-panel input[type="text"],
+        #node-detail-panel input[type="number"],
+        #node-detail-panel input[type="date"],
+        #node-detail-panel textarea {
+            width: 100%;
+            padding: 5px 8px;
+            background: var(--panel-input-bg);
+            border: 1px solid var(--panel-divider);
+            border-radius: var(--radius-sm);
+            color: var(--panel-text);
+            font-size: 11px;
+            font-family: var(--font-main);
+            outline: none;
+            box-sizing: border-box;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        #node-detail-panel select {
+            cursor: pointer;
+        }
+        #node-detail-panel select option {
+            background: var(--surface);
+            color: var(--text);
+        }
+        #node-detail-panel input:focus,
+        #node-detail-panel textarea:focus,
+        #node-detail-panel select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+        #node-detail-panel .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 6px;
+        }
+        #node-detail-panel .form-group label {
+            font-size: 9px;
+            font-weight: 700;
+            color: var(--panel-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Collapsible Section styles inside Node Detail Panel */
+        .detail-section {
+            border: 1px solid var(--panel-divider);
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.01);
+            margin-bottom: 6px;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+        .detail-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px;
+            background: var(--panel-header-bg);
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.15s;
+        }
+        .detail-section-header:hover {
+            background: var(--panel-hover);
+        }
+        .detail-section-title {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--panel-text);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .detail-section-toggle {
+            font-size: 8px;
+            color: var(--panel-muted);
+            transition: transform 0.2s ease;
+        }
+        .detail-section.collapsed .detail-section-toggle {
+            transform: rotate(-90deg);
+        }
+        .detail-section-body {
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            border-top: 1px solid var(--panel-divider);
+            transition: max-height 0.3s ease, padding 0.3s ease;
+            max-height: 1000px;
+            overflow: visible;
+        }
+        .detail-section.collapsed .detail-section-body {
+            max-height: 0;
+            padding: 0;
+            border-top: none;
+            overflow: hidden;
+        }
+        .field-search-wrapper {
+            position: relative;
+            margin-bottom: 4px;
+        }
+        .field-search-wrapper input {
+            padding-right: 20px !important;
+        }
+
+        /* Vertically Resizable Node Detail Panel with Sticky Header & Full Scrolling */
+        #node-detail-panel {
+            overflow: hidden;
+            height: auto;
+            max-height: calc(100vh - 120px);
+            display: flex;
+            flex-direction: column;
+        }
+        #node-detail-panel .panel-header {
+            flex: 0 0 auto;
+            background: var(--panel-header-bg) !important;
+            border-bottom: 1px solid var(--panel-border);
+        }
+        #node-detail-panel.minimized {
+            height: auto !important;
+            resize: none;
+            overflow: hidden;
+        }
+        #node-detail-panel .panel-body {
+            padding: 8px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            min-height: 0;
+            scrollbar-width: thin;
+            scrollbar-color: var(--panel-muted, #cbd5e1) transparent;
+        }
+        #node-detail-panel .panel-body > * {
+            margin-bottom: 6px;
+        }
+        #node-detail-panel .panel-body > *:last-child {
+            margin-bottom: 0;
+        }
+
+        #bulk-edit-panel {
+            overflow: hidden;
+            height: auto;
+            max-height: calc(100vh - 120px);
+            display: flex;
+            flex-direction: column;
+        }
+        #bulk-edit-panel .panel-header {
+            flex: 0 0 auto;
+            background: var(--panel-header-bg) !important;
+            border-bottom: 1px solid var(--panel-border);
+        }
+        #bulk-edit-panel.minimized {
+            height: auto !important;
+            resize: none;
+            overflow: hidden;
+        }
+        #bulk-edit-panel .panel-body {
+            padding: 10px 14px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            min-height: 0;
+            scrollbar-width: thin;
+            scrollbar-color: var(--panel-muted, #cbd5e1) transparent;
+        }
+        #bulk-edit-panel .panel-body > * {
+            margin-bottom: 8px;
+        }
+        #bulk-edit-panel .panel-body > *:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Custom premium scrollbar for panel bodies */
+        #node-detail-panel .panel-body::-webkit-scrollbar,
+        #bulk-edit-panel .panel-body::-webkit-scrollbar {
+            width: 8px;
+        }
+        #node-detail-panel .panel-body::-webkit-scrollbar-track,
+        #bulk-edit-panel .panel-body::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        #node-detail-panel .panel-body::-webkit-scrollbar-thumb,
+        #bulk-edit-panel .panel-body::-webkit-scrollbar-thumb {
+            background-color: var(--panel-muted, #cbd5e1);
+            border-radius: 20px;
+            border: 2px solid transparent;
+            background-clip: content-box;
+        }
+        #node-detail-panel .panel-body::-webkit-scrollbar-thumb:hover,
+        #bulk-edit-panel .panel-body::-webkit-scrollbar-thumb:hover {
+            background-color: var(--primary, #6366f1);
+        }
+
+        /* Recent Files Card Styling */
+        .recent-file-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            background: var(--surface);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .recent-file-card:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+            transform: translateX(4px);
+        }
+        .recent-file-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            flex: 1;
+            padding-right: 12px;
+        }
+        .recent-file-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .recent-file-path {
+            font-size: 10px;
+            color: var(--text-light);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .recent-file-action {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--primary);
+            white-space: nowrap;
+        }
+
+        /* Modal Overlay & Window Glassmorphism Styling */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.25s ease-out;
+            pointer-events: none;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-window {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            width: 90%;
+            max-width: 1060px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transform: scale(0.95) translateY(15px);
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+            color: var(--panel-text);
+            font-family: var(--font-main);
+        }
+        .modal-overlay.show .modal-window {
+            transform: scale(1) translateY(0);
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            background: var(--panel-header-bg);
+            border-bottom: 1px solid var(--panel-border);
+            padding: 12px 20px;
+            user-select: none;
+            flex-shrink: 0;
+        }
+        .modal-title-icon {
+            font-size: 15px;
+            margin-right: 8px;
+        }
+        .modal-title-text {
+            flex: 1;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--panel-text);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .modal-close-btn {
+            background: transparent;
+            border: none;
+            color: var(--panel-muted);
+            cursor: pointer;
+            font-size: 22px;
+            font-weight: bold;
+            line-height: 1;
+            padding: 2px 6px;
+            border-radius: 50%;
+            transition: all 0.2s;
+            outline: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-close-btn:hover {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+        .modal-body {
+            flex: 1;
+            padding: 20px 24px;
+            overflow-y: auto;
+            background: transparent;
+        }
+        
+        /* Modal inner override for tables */
+        .table-view-container-inner {
+            display: block !important;
+            padding: 0 !important;
+            background: transparent !important;
+        }
+
+        /* Form Control Disabled Styling */
+        .form-control:disabled {
+            background: rgba(148, 163, 184, 0.05) !important;
+            color: var(--panel-muted) !important;
+            border-color: rgba(148, 163, 184, 0.2) !important;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        /* Data Tables */
+        .table-view-container { flex: 1; overflow-y: auto; padding: 24px 32px; display: none; background: #fafcff; }
+        .data-table { width: max-content; min-width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13px; margin-bottom: 24px; background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); border: 1px solid var(--border); overflow: hidden; }
+        .data-table th, .data-table td { box-sizing: border-box; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: 12px 16px; text-align: left; vertical-align: middle; }
+        .data-table th:last-child, .data-table td:last-child { border-right: none; }
+        .data-table tbody tr:last-child td { border-bottom: none; }
+        .data-table th { background: #f8fafc; font-weight: 700; color: var(--text-light); position: sticky; top: 0; z-index: 10; font-size: 12px; text-transform: uppercase; letter-spacing: 0.02em; border-bottom: 2px solid var(--border); }
+        .data-table tbody tr { transition: background-color 0.15s; }
+        .data-table tbody tr:hover { background-color: #f1f5f9; }
+        
+        .resizer { position: absolute; right: 0; top: 0; width: 6px; height: 100%; cursor: col-resize; user-select: none; z-index: 20; transition: background 0.2s; }
+        .resizer:hover, .resizer.resizing { background: var(--primary); opacity: 0.5; }
+        
+        .data-table input[type="text"], .data-table select { width: 100%; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; outline: none; transition: all 0.2s; font-family: var(--font-main); background: #f8fafc; }
+        .data-table input[type="text"]:focus, .data-table select:focus { border-color: var(--primary); background: var(--surface); box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15); }
+        
+        .data-table .btn-delete-row { background: transparent; color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; font-weight: 600; width: 100%; transition: all 0.2s; }
+        .data-table .btn-delete-row:hover { background: rgba(239, 68, 68, 0.1); border-color: var(--danger); }
+        
+        .link-badge { display: inline-flex; align-items: center; background: rgba(99, 102, 241, 0.1); color: var(--primary); padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; margin: 3px; border: 1px solid rgba(99, 102, 241, 0.2); }
+        .link-badge button { border: none; background: transparent; color: var(--primary); cursor: pointer; margin-left: 6px; font-weight: bold; font-size: 14px; padding: 0; line-height: 1; opacity: 0.7; transition: opacity 0.2s; }
+        .link-badge button:hover { opacity: 1; color: var(--danger); }
+        
+        .csv-actions { display: flex; gap: 8px; align-items: center; font-size: 13px; flex-wrap: wrap; }
+        .csv-actions label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; padding: 8px 14px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text-light); cursor: pointer; transition: all 0.2s; }
+        .csv-actions label:hover { background: #f8fafc; color: var(--text); border-color: #cbd5e1; }
+        .csv-actions .separator { color: var(--border); margin: 0 2px; }
+
+        /* Master Management specific */
+        #master-grid-table th, #project-fields-grid-table th { background: #f8fafc; }
+        .master-col-list { display: flex; flex-direction: column; gap: 8px; min-height: 60px; }
+        .master-item-pill { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border); padding: 6px 10px; border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); transition: all 0.2s; }
+        .master-item-pill:hover { border-color: #cbd5e1; box-shadow: var(--shadow-md); }
+        .master-item-pill.dragging { opacity: 0.5; border: 2px dashed var(--primary); box-shadow: none; }
+        .master-item-pill .drag-handle { cursor: grab; color: #94a3b8; font-size: 16px; margin-right: 6px; user-select: none; transition: color 0.2s; }
+        .master-item-pill .drag-handle:hover { color: var(--text-light); }
+        .master-item-pill .drag-handle:active { cursor: grabbing; }
+        .master-item-pill .item-index { font-size: 12px; font-weight: 700; color: #64748b; margin-right: 6px; width: 20px; text-align: right; }
+        .master-item-pill input { border: none; outline: none; font-size: 13px; width: 110px; background: transparent; padding: 4px; font-family: var(--font-main); font-weight: 500; border-radius: 4px; transition: background 0.2s; }
+        .master-item-pill input:hover { background: #f8fafc; }
+        .master-item-pill input:focus { background: #f8fafc; box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2); }
+        .master-item-pill button.btn-del { background: transparent; color: var(--text-light); border: none; padding: 4px; margin-left: 4px; font-size: 16px; cursor: pointer; border-radius: 4px; width: auto; }
+        .master-item-pill button.btn-del:hover { color: var(--danger); background: rgba(239, 68, 68, 0.1); }
+        
+        .add-master-item-box { display: flex; gap: 8px; margin-top: 12px; }
+        .add-master-item-box input { flex: 1; }
+        .add-master-item-box button { flex: none; width: auto; background-color: var(--success); color: white; border-color: transparent; } .add-master-item-box button:hover { background-color: var(--success-hover); }
+
+        .btn-toggle-free { background: var(--surface); color: var(--text-light); border: 1px solid var(--border); padding: 4px 8px; font-size: 11px; border-radius: 12px; cursor: pointer; font-weight: 700; transition: all 0.2s; box-shadow: var(--shadow-sm); }
+        .btn-toggle-free:hover { background: #f8fafc; color: var(--text); }
+        .btn-toggle-free.is-free { background: #fef08a; color: #854d0e; border-color: #fde047; }
+        .btn-toggle-free.is-free:hover { background: #fde047; }
+        
+        /* Sidebar Master Items */
+        .sidebar-master-item { display: flex; gap: 8px; align-items: center; background: var(--sidebar-input-bg); border: 1px solid var(--sidebar-border); padding: 8px 10px; border-radius: var(--radius-sm); margin-bottom: 6px; transition: background 0.2s; }
+        .sidebar-master-item:hover { background: var(--sidebar-hover); border-color: var(--sidebar-input-border); }
+        .sidebar-master-item.dragging { opacity: 0.5; border: 2px dashed var(--primary); }
+        .sidebar-master-item .drag-handle { cursor: grab; color: var(--sidebar-muted); font-size: 16px; user-select: none; }
+        .sidebar-master-item .item-index { font-size: 11px; font-weight: 700; color: var(--sidebar-muted); width: 20px; text-align: right; flex: none; }
+        .sidebar-master-item input { flex: 1; border: none; outline: none; font-size: 13px; width: 100%; padding: 4px; background: transparent; color: var(--sidebar-text); font-weight: 500;}
+        .sidebar-master-item input:focus { background: var(--sidebar-hover); border-radius: 4px; }
+        .sidebar-master-item button.btn-del { flex: none; background: transparent; color: #ef4444; border: none; font-weight: bold; font-size: 16px; cursor: pointer; opacity: 0.7; transition: opacity 0.2s; padding: 4px; width: auto; }
+        .row-drag-over td { border-top: 2px solid var(--primary) !important; }
+        .row-drag-over { background: rgba(99, 102, 241, 0.05) !important; }
+        th.field-drag-over { border-left: 3px solid var(--primary) !important; background: rgba(99, 102, 241, 0.08) !important; }
+        .dragging, .row-dragging { opacity: 0.4; }
+        th[draggable="true"] { cursor: grab; }
+        th[draggable="true"]:active { cursor: grabbing; }
+
+        #task-memo { min-height: 80px; resize: vertical; line-height: 1.5; }
+        
+        .image-preview { max-width: 100%; max-height: 120px; object-fit: contain; margin-top: 8px; border: 1px solid var(--sidebar-border); border-radius: var(--radius-sm); display: none; background: var(--sidebar-hover); padding: 4px; }
+        
+        /* Modern Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        #sidebar::-webkit-scrollbar-thumb { background: var(--sidebar-border); }
+        #sidebar::-webkit-scrollbar-thumb:hover { background: var(--sidebar-muted); }
+
+        
+        .legend-item { display: flex; align-items: center; margin-bottom: 6px; font-size: 11px; color: var(--panel-text); }
+        .legend-item svg { width: 14px; height: 14px; display: inline-block; cursor: default; flex-shrink: 0; }
+        .legend-color { width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; flex-shrink: 0; }
+        .btn-reverse { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .btn-reverse:hover { background: var(--panel-hover) !important; border-color: var(--primary) !important; color: var(--primary) !important; transform: scale(1.05); }
+        .btn-reverse:active { transform: scale(0.95); }
+
+        .startup-card { transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+        .startup-card:hover { transform: translateY(-2px); border-color: var(--primary) !important; box-shadow: var(--shadow-md); }
+        .template-card:hover { background: rgba(99, 102, 241, 0.02) !important; }
+
+        /* Axis Type System */
+        .axis-type-selector { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px 10px; background: var(--sidebar-input-bg); border: 1px solid var(--sidebar-border); border-radius: var(--radius-sm); }
+        .axis-type-selector label { font-size: 11px; font-weight: 700; color: var(--sidebar-muted); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+        .axis-type-selector select { flex: 1; padding: 6px 8px; background: var(--sidebar-bg); border: 1px solid var(--sidebar-input-border); border-radius: var(--radius-sm); font-size: 13px; color: var(--sidebar-text); font-family: var(--font-main); outline: none; cursor: pointer; }
+        .axis-type-info { font-size: 12px; color: var(--sidebar-muted); padding: 10px 12px; background: var(--sidebar-input-bg); border: 1px solid var(--sidebar-border); border-radius: var(--radius-sm); margin-top: 8px; line-height: 1.5; }
+        .axis-type-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; margin-left: 6px; vertical-align: middle; }
+        .axis-type-badge.type-select { background: rgba(99, 102, 241, 0.15); color: #6366f1; }
+        .axis-type-badge.type-number { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+        .axis-type-badge.type-currency { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+        .axis-type-badge.type-date_period { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+        .currency-select { padding: 6px 8px; background: var(--sidebar-input-bg); border: 1px solid var(--sidebar-input-border); border-radius: var(--radius-sm); font-size: 13px; color: var(--sidebar-text); outline: none; cursor: pointer; margin-bottom: 8px; }
+        .date-input-group { display: flex; flex-direction: column; gap: 6px; }
+        .date-input-group label { font-size: 11px; font-weight: 600; color: var(--sidebar-muted); }
+        .date-input-group input[type="date"] { padding: 8px 10px; background: var(--sidebar-input-bg); border: 1px solid var(--sidebar-input-border); border-radius: var(--radius-sm); font-size: 13px; color: var(--sidebar-text); font-family: var(--font-main); outline: none; }
+        .date-input-group input[type="date"]:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2); }
+        .date-input-row { display: flex; gap: 8px; align-items: center; }
+        .date-input-row label { font-size: 11px; font-weight: 600; color: var(--sidebar-muted); white-space: nowrap; min-width: 40px; }
+        .date-input-row input[type="date"] { flex: 1; padding: 6px 8px; background: var(--sidebar-input-bg); border: 1px solid var(--sidebar-input-border); border-radius: var(--radius-sm); font-size: 12px; color: var(--sidebar-text); font-family: var(--font-main); outline: none; }
+        .number-input-with-unit { display: flex; align-items: center; gap: 6px; }
+        .number-input-with-unit input[type="number"] { flex: 1; padding: 8px 10px; background: var(--sidebar-input-bg); border: 1px solid var(--sidebar-input-border); border-radius: var(--radius-sm); font-size: 13px; color: var(--sidebar-text); font-family: var(--font-main); outline: none; }
+        .number-input-with-unit input[type="number"]:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2); }
+        .number-input-with-unit .unit-label { font-size: 12px; font-weight: 600; color: var(--sidebar-muted); white-space: nowrap; }
+
+        /* Gantt Chart Mode */
+        .gantt-bar { rx: 6; ry: 6; cursor: grab; transition: opacity 0.3s; }
+        .gantt-bar:hover { filter: brightness(1.15); }
+        .gantt-bar-label { font-size: 11px; font-weight: 600; fill: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.4); pointer-events: none; font-family: var(--font-main); }
+        .gantt-timeline-tick { stroke: #e2e8f0; stroke-dasharray: 4,4; }
+        .gantt-timeline-label { fill: #94a3b8; font-size: 11px; font-weight: 600; font-family: var(--font-main); }
+        .gantt-header-label { fill: #475569; font-size: 14px; font-weight: 700; font-family: var(--font-main); }
+        [data-theme="dark"] .gantt-timeline-tick { stroke: #30363d; }
+        [data-theme="dark"] .gantt-timeline-label { fill: #6e7681; }
+        [data-theme="dark"] .gantt-header-label { fill: #8b949e; }
+        [data-theme="dark"] .gantt-bar-label { fill: #fff; }
+        [data-theme="dark"] .axis-type-selector { background: var(--sidebar-input-bg); border-color: var(--sidebar-border); }
+        [data-theme="dark"] .axis-type-selector select { background: var(--sidebar-bg); color: var(--sidebar-text); border-color: var(--sidebar-input-border); }
+        [data-theme="dark"] .currency-select { background: var(--sidebar-input-bg); color: var(--sidebar-text); border-color: var(--sidebar-input-border); }
+        [data-theme="dark"] .axis-type-info { background: var(--sidebar-input-bg); border-color: var(--sidebar-border); color: var(--sidebar-muted); }
+
+        /* Range filter inputs */
+        .filter-range-group { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+        .filter-range-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+        .filter-range-row label { font-size: 11px; color: var(--sidebar-muted); white-space: nowrap; min-width: 30px; }
+        .filter-range-row input { flex: 1; padding: 4px 8px; background: var(--sidebar-input-bg); border: 1px solid var(--sidebar-input-border); border-radius: var(--radius-sm); font-size: 12px; color: var(--sidebar-text); outline: none; font-family: var(--font-main); }
+
+        /* Notification */
+        .notification { font-family: var(--font-main); box-shadow: var(--shadow-lg) !important; border-radius: var(--radius-md) !important; font-weight: 500 !important; font-size: 14px !important; }
+
+        /* Connection Handles */
+        .node-group .connect-handle {
+            opacity: 0;
+            transition: opacity 0.2s ease, r 0.15s ease, fill 0.15s ease;
+            cursor: crosshair;
+        }
+        .node-group:hover .connect-handle {
+            opacity: 1;
+        }
+        .node-group .connect-handle:hover {
+            r: 7px;
+            fill: var(--primary) !important;
+        }
+
+        /* Tools Dropdown Menu */
+        .tools-dropdown .dropdown-item { transition: background 0.15s, color 0.15s; }
+        .tools-dropdown .dropdown-item:hover { background: #f1f5f9; color: var(--primary) !important; }
+        [data-theme="dark"] .tools-dropdown .dropdown-item:hover { background: #21262d; color: #ffffff !important; }
+        .tools-dropdown .dropdown-item-danger:hover { background: #fee2e2 !important; color: #ef4444 !important; }
+        [data-theme="dark"] .tools-dropdown .dropdown-item-danger:hover { background: rgba(239, 68, 68, 0.15) !important; }
+        .tools-dropdown .dropdown-item.active { background: rgba(99, 102, 241, 0.08); color: var(--primary) !important; font-weight: 700; }
+        [data-theme="dark"] .tools-dropdown .dropdown-item.active { background: rgba(99, 102, 241, 0.25); color: #ffffff !important; }
+        [data-theme="dark"] .tools-dropdown .view-item-check,
+        [data-theme="dark"] .tools-dropdown .lang-item-check { color: #818cf8 !important; }
+
+        /* Recent Files List */
+        .recent-file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            background: var(--panel-input-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .recent-file-item:hover {
+            background: var(--panel-hover);
+            border-color: var(--primary);
+        }
+        .recent-file-path {
+            font-size: 13px;
+            color: var(--text);
+            font-family: monospace;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+            margin-right: 12px;
+        }
+        .recent-file-remove-btn {
+            background: none;
+            border: none;
+            color: var(--danger);
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0 4px;
+            transition: color 0.2s;
+        }
+        .recent-file-remove-btn:hover {
+            color: var(--danger-hover);
+        }
+
+        /* Panel Toggle Toolbar Buttons */
+        .btn-panel-toggle {
+            width: 36px; height: 36px; padding: 0;
+            border-radius: var(--radius-sm, 6px);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-light);
+            font-size: 16px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 0.5;
+            box-shadow: var(--shadow-sm);
+        }
+        .btn-panel-toggle:hover {
+            background: var(--bg-color);
+            color: var(--text);
+            border-color: var(--primary);
+            opacity: 0.85;
+            transform: translateY(-1px);
+        }
+        .btn-panel-toggle.active {
+            background: rgba(99, 102, 241, 0.12) !important;
+            border-color: var(--primary) !important;
+            color: var(--primary) !important;
+            opacity: 1 !important;
+            box-shadow: var(--shadow-md);
+        }
+        [data-theme="dark"] .btn-panel-toggle.active {
+            background: rgba(99, 102, 241, 0.25) !important;
+            color: #ffffff !important;
+        }
+
+        /* Canvas Context Menu & Drag-and-Drop Lane Highlights (Proposal A) */
+        .canvas-context-menu {
+            position: fixed;
+            z-index: 10000;
+            min-width: 210px;
+            max-width: 280px;
+            background: var(--panel-bg, #ffffff);
+            border: 1px solid var(--panel-border, #e2e8f0);
+            border-radius: 12px;
+            box-shadow: 0 16px 36px -6px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            padding: 6px;
+            color: var(--panel-text, #1e293b);
+            font-family: var(--font-main);
+            font-size: 12px;
+            user-select: none;
+            max-height: calc(100vh - 24px);
+            overflow-y: auto;
+            animation: ctxMenuFadeIn 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes ctxMenuFadeIn {
+            from { opacity: 0; transform: scale(0.95) translateY(-4px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.94); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .ctx-menu-header {
+            padding: 6px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--panel-muted, #64748b);
+            border-bottom: 1px solid var(--panel-divider, #e2e8f0);
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .ctx-menu-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 10px;
+            border: none;
+            background: transparent;
+            color: var(--panel-text, #1e293b);
+            font-size: 12px;
+            font-weight: 500;
+            font-family: var(--font-main);
+            text-align: left;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: background 0.12s, color 0.12s;
+        }
+        .ctx-menu-item:hover {
+            background: rgba(99, 102, 241, 0.12);
+            color: var(--primary, #6366f1);
+        }
+        [data-theme="dark"] .ctx-menu-item:hover {
+            background: rgba(99, 102, 241, 0.25);
+            color: #ffffff;
+        }
+        .ctx-menu-item.ctx-danger {
+            color: #ef4444;
+        }
+        .ctx-menu-item.ctx-danger:hover {
+            background: rgba(239, 68, 68, 0.14);
+            color: #ef4444;
+        }
+        .ctx-menu-divider {
+            height: 1px;
+            background: var(--panel-divider, #e2e8f0);
+            margin: 4px 2px;
+        }
+        .ctx-menu-section-label {
+            padding: 4px 10px 2px;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--panel-muted, #64748b);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .ctx-menu-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding: 4px 8px 6px;
+        }
+        .ctx-pill-btn {
+            padding: 3px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid var(--panel-divider, #cbd5e1);
+            background: var(--panel-input-bg, rgba(148, 163, 184, 0.08));
+            color: var(--panel-text, #1e293b);
+            cursor: pointer;
+            transition: all 0.15s;
+            max-width: 120px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ctx-pill-btn:hover {
+            border-color: var(--primary, #6366f1);
+            color: var(--primary, #6366f1);
+            background: rgba(99, 102, 241, 0.1);
+        }
+        .ctx-pill-btn.active {
+            background: var(--primary, #6366f1);
+            border-color: var(--primary, #6366f1);
+            color: #ffffff;
+        }
+        .interactive-link-banner {
+            position: fixed;
+            top: 64px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9500;
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            color: #ffffff;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            pointer-events: auto;
+        }
+        .interactive-link-banner button {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: #ffffff;
+            border-radius: 999px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .interactive-link-banner button:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        /* Proposal B: File Status Pill & Drag-and-Drop Overlay */
+        .file-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 12px;
+            height: 34px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--sidebar-input-bg);
+            color: var(--text);
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            max-width: 240px;
+            white-space: nowrap;
+        }
+        .file-status-pill:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.08);
+        }
+        .file-status-pill.is-dirty {
+            border-color: rgba(245, 158, 11, 0.55);
+            background: rgba(245, 158, 11, 0.08);
+        }
+        .file-status-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .file-dirty-dot {
+            color: #f59e0b;
+            font-size: 11px;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+        .file-drop-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 25000;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .file-drop-overlay.active {
+            display: flex;
+        }
+        .file-drop-card {
+            padding: 36px 48px;
+            border-radius: 20px;
+            border: 2px dashed #6366f1;
+            background: var(--surface, #1e293b);
+            color: var(--text, #f8fafc);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Proposal C: Active Filter / Drill-down Banner */
+        .active-filter-banner {
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 15;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: var(--panel-bg, rgba(255, 255, 255, 0.94));
+            border: 1px solid var(--primary, #6366f1);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.22);
+            backdrop-filter: blur(10px);
+            font-size: 11.5px;
+            color: var(--panel-text, #1e293b);
+            max-width: min(82%, 720px);
+            pointer-events: auto;
+        }
+        .active-filter-banner-chips {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            white-space: nowrap;
+        }
+        .active-filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(99, 102, 241, 0.12);
+            color: var(--primary, #6366f1);
+            font-weight: 700;
+            font-size: 11px;
+        }
+        .active-filter-clear-btn {
+            padding: 3px 10px;
+            border-radius: 999px;
+            border: none;
+            background: var(--primary, #6366f1);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.15s ease;
+        }
+        .active-filter-clear-btn:hover {
+            background: var(--primary-hover, #4f46e5);
+        }
+
+        /* Web Demo Top CTA Bar */
+        #web-demo-cta-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            height: 40px;
+            padding: 0 14px;
+            background: linear-gradient(90deg, #0f172a 0%, #1e1b4b 60%, #312e81 100%);
+            color: #f8fafc;
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            font-size: 12px;
+            flex-shrink: 0;
+            z-index: 12000;
+            border-bottom: 1px solid rgba(165, 180, 252, 0.25);
+        }
+        #web-demo-cta-bar a { color: inherit; text-decoration: none; }
+        .wd-left, .wd-pills, .wd-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        .wd-back { font-weight: 700; color: #c7d2fe !important; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+        .wd-back:hover { background: rgba(255,255,255,0.1); }
+        .wd-badge { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); border-radius: 999px; padding: 2px 8px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+        .wd-pill { border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #e2e8f0; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+        .wd-pill:hover { background: rgba(99,102,241,0.45); border-color: #a5b4fc; }
+        .wd-store-btn { background: linear-gradient(135deg, #6366f1 0%, #7c3aed 100%); color: #fff !important; font-weight: 700; font-size: 11.5px; padding: 5px 12px; border-radius: 8px; white-space: nowrap; box-shadow: 0 2px 10px rgba(99,102,241,0.45); }
+        .wd-store-btn:hover { filter: brightness(1.1); }
+        @media (max-width: 820px) { .wd-pills, .wd-badge { display: none; } }
+    </style>
+</head>
+<body>
+
+<div id="web-demo-cta-bar">
+    <div class="wd-left">
+        <a class="wd-back" href="../index.html" id="wd-back-link">← 製品ページ</a>
+        <span class="wd-badge" id="wd-badge-text">Web ライブ体験版</span>
+    </div>
+    <div class="wd-pills">
+        <button type="button" class="wd-pill" onclick="switchDemoTemplate('gantt_kanban')" id="wd-tpl-gantt">📅 ガント</button>
+        <button type="button" class="wd-pill" onclick="switchDemoTemplate('nine_box')" id="wd-tpl-9box">👥 9-Box</button>
+        <button type="button" class="wd-pill" onclick="switchDemoTemplate('risk_matrix')" id="wd-tpl-risk">⚠️ リスク</button>
+        <button type="button" class="wd-pill" onclick="switchDemoTemplate('value_effort')" id="wd-tpl-value">💡 優先度</button>
+        <button type="button" class="wd-pill" onclick="switchDemoTemplate('system_map')" id="wd-tpl-sys">🖥️ 構成図</button>
+    </div>
+    <div class="wd-right">
+        <a class="wd-store-btn" href="https://apps.microsoft.com/detail/9PLFBNV1DCDN" target="_blank" rel="noopener" id="wd-store-btn">Windows版を無料入手 (Store)</a>
+    </div>
+</div>
+
+<div id="file-drop-overlay" class="file-drop-overlay">
+    <div class="file-drop-card">
+        <div style="font-size: 48px; line-height: 1;">📂</div>
+        <div id="file-drop-overlay-title" style="font-size: 18px; font-weight: 800;">ファイルをドロップして読み込む</div>
+        <div id="file-drop-overlay-sub" style="font-size: 13px; color: var(--text-light, #94a3b8);">.mnsb (プロジェクトファイル) または .csv (ノード / フィールドデータ) に対応</div>
+    </div>
+</div>
+
+<div id="main-content">
+    <div id="controls">
+
+
+        <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;">
+            <div class="graph-search-wrap" id="graph-search-wrap" style="margin-right: 0;">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="graph-search-input" placeholder="ノードを検索..." data-i18n-ph="graph_search_ph" autocomplete="off">
+                <div class="search-results" id="graph-search-results"></div>
+            </div>
+            <button type="button" id="current-file-status-pill" class="file-status-pill" onclick="triggerQuickSaveFromUI()" title="クリックで上書き保存 (Ctrl+S)">
+                <span>📄</span>
+                <span id="current-file-name-label" class="file-status-name">未保存のプロジェクト</span>
+                <span id="current-file-dirty-dot" class="file-dirty-dot" style="display: none;" title="未保存の変更があります">●</span>
+            </button>
+        </div>
+
+        <div class="control-btn-group" style="position: relative; display: flex; align-items: center; gap: 6px;">
+            <button id="main-upgrade-btn" onclick="triggerStorePurchase()" style="display: none; align-items: center; gap: 6px; padding: 0 12px; height: 36px; border-radius: 18px; border: none; background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); color: white; font-weight: 700; font-size: 12px; cursor: pointer; box-shadow: var(--shadow-sm); transition: all 0.2s; white-space: nowrap;">
+                💎 <span id="lbl-main-upgrade">有料版を購入</span>
+            </button>
+            <button class="btn-undo-redo" id="btn-undo" onclick="undo()" data-i18n-title="title_undo" title="Undo (Ctrl+Z)" disabled>↩️</button>
+            <button class="btn-undo-redo" id="btn-redo" onclick="redo()" data-i18n-title="title_redo" title="Redo (Ctrl+Y)" disabled>↪️</button>
+            <button id="btn-theme-toggle" onclick="toggleTheme()" data-i18n-title="title_theme" title="Toggle Dark/Light Mode">🌙</button>
+            <div style="position: relative; display: inline-block;">
+                <button class="btn-util" id="btn-templates-trigger" onclick="toggleTemplatesDropdown(event)" data-i18n-title="title_templates" title="Templates" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; font-size: 16px;">📋</button>
+                
+                <div id="templates-dropdown" class="tools-dropdown" style="display: none; position: absolute; top: 42px; left: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); z-index: 1000; min-width: 240px; padding: 6px 0; animation: fadeIn 0.2s ease;">
+                    <div style="padding: 6px 16px; font-size: 10px; font-weight: 700; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.05em;" data-i18n="title_templates">Templates</div>
+                    <button class="dropdown-item" onclick="loadTemplate('gantt_kanban'); closeTemplatesDropdown();" style="width: 100%; text-align: left; background: transparent; border: none; padding: 10px 16px; font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                        📅 <span data-i18n="template_gantt_title">Gantt &amp; Kanban Timeline</span>
+                    </button>
+                    <button class="dropdown-item" onclick="loadTemplate('risk_matrix'); closeTemplatesDropdown();" style="width: 100%; text-align: left; background: transparent; border: none; padding: 10px 16px; font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                        ⚠️ <span data-i18n="template_risk_title">Risk Assessment Matrix</span>
+                    </button>
+                    <button class="dropdown-item" onclick="loadTemplate('value_effort'); closeTemplatesDropdown();" style="width: 100%; text-align: left; background: transparent; border: none; padding: 10px 16px; font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                        💡 <span data-i18n="template_value_title">Value vs Effort Prioritization</span>
+                    </button>
+                    <button class="dropdown-item" onclick="loadTemplate('nine_box'); closeTemplatesDropdown();" style="width: 100%; text-align: left; background: transparent; border: none; padding: 10px 16px; font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                        👥 <span data-i18n="template_nine_box_title">9-Box Talent Grid</span>
+                    </button>
+                    <button class="dropdown-item" onclick="loadTemplate('journey_map'); closeTemplatesDropdown();" style="width: 100%; text-align: left; background: transparent; border: none; padding: 10px 16px; font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                        🧭 <span data-i18n="template_journey_title">Customer Journey Map</span>
+                    </button>
+                    <button class="dropdown-item" onclick="loadTemplate('system_map'); closeTemplatesDropdown();" style="width: 100%; text-align: left; background: transparent; border: none; padding: 10px 16px; font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                        🖥️ <span data-i18n="template_system_title">System Architecture Map</span>
+                    </button>
+                </div>
+            </div>
+            <!-- ビュー切り替えセクション -->
+            <div class="view-switch-section" style="display: flex; gap: 4px; background: var(--sidebar-input-bg); padding: 4px; border-radius: 8px; border: 1px solid var(--border); height: 36px; box-sizing: border-box; align-items: center;">
+                <button class="view-switch-btn view-btn-graph" id="btn-view-graph" onclick="handleViewSwitch('graph')" style="padding: 4px 12px; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; background: var(--primary); color: #ffffff; height: 100%; display: flex; align-items: center; gap: 4px;" data-i18n="view_graph">📊 グラフ</button>
+                <button class="view-switch-btn view-btn-chart" id="btn-view-chart" onclick="handleViewSwitch('chart')" style="padding: 4px 12px; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; background: transparent; color: var(--text-light); height: 100%; display: flex; align-items: center; gap: 4px;" data-i18n="view_stats_chart">📈 統計グラフ</button>
+                <button class="view-switch-btn view-btn-table" id="btn-view-table" onclick="handleViewSwitch('table')" style="padding: 4px 12px; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; background: transparent; color: var(--text-light); height: 100%; display: flex; align-items: center; gap: 4px;" data-i18n="view_table">📋 ノード一覧</button>
+                <button class="view-switch-btn view-btn-master" id="btn-view-master" onclick="handleViewSwitch('master')" style="padding: 4px 12px; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; background: transparent; color: var(--text-light); height: 100%; display: flex; align-items: center; gap: 4px;" data-i18n="view_master">⚙️ フィールド一覧</button>
+            </div>
+            <div class="toolbar-separator" style="width: 1px; height: 24px; background: var(--border); margin: 0 4px; display: inline-block;"></div>
+
+            <!-- パネル表示切り替えセクション -->
+            <div class="panel-toggle-section" style="display: flex; gap: 4px; align-items: center;">
+                <button class="btn-panel-toggle" id="toggle-opt-axis-control-panel" onclick="togglePanelVisibility('axis-control-panel')" data-i18n-title="menu_view_axis_settings" title="Axis Settings">🧭</button>
+                <button class="btn-panel-toggle" id="toggle-opt-date-scale-selector-container" onclick="togglePanelVisibility('date-scale-selector-container')" data-i18n-title="menu_view_scale" title="Scale">📅</button>
+                <button class="btn-panel-toggle" id="toggle-opt-info-panel" onclick="togglePanelVisibility('info-panel')" data-i18n-title="menu_view_legend" title="Legend">📋</button>
+                <button class="btn-panel-toggle" id="toggle-opt-stats-panel" onclick="togglePanelVisibility('stats-panel')" data-i18n-title="menu_view_stats" title="Statistics">📊</button>
+                <button class="btn-panel-toggle" id="toggle-opt-filter-control-panel" onclick="togglePanelVisibility('filter-control-panel')" data-i18n-title="menu_view_filter" title="Filter Control">🔍</button>
+                <button class="btn-panel-toggle" id="toggle-opt-node-detail-panel" onclick="togglePanelVisibility('node-detail-panel')" data-i18n-title="menu_view_details" title="Node Details">✏️</button>
+            </div>
+            <div class="toolbar-separator" style="width: 1px; height: 24px; background: var(--border); margin: 0 4px; display: inline-block;"></div>
+            <button class="btn-util" id="btn-export-graph-direct" onclick="exportGraphClick()" data-i18n-title="title_export_graph" title="Save Graph" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; font-size: 16px;">🖼️</button>
+            <button class="btn-util" id="btn-validate-direct" onclick="runDataValidation()" data-i18n-title="title_validate" title="Validate Data" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; font-size: 16px;">✅</button>
+            <button class="btn-util" id="btn-reset-direct" onclick="clearData()" data-i18n-title="title_reset" title="Reset All Data" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; font-size: 16px; color: var(--danger);">🗑️</button>
+            
+            <!-- 言語選択UI -->
+            <div style="display: flex; gap: 4px; background: var(--sidebar-input-bg); padding: 4px; border-radius: 8px; border: 1px solid var(--border); margin-left: 4px; height: 36px; box-sizing: border-box; align-items: center;">
+                <button class="lang-switch-btn lang-btn-en" onclick="setLanguage('en')" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; background: var(--primary); color: #ffffff; height: 100%;">EN</button>
+                <button class="lang-switch-btn lang-btn-ja" onclick="setLanguage('ja')" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; background: transparent; color: var(--text-light); height: 100%;">JA</button>
+            </div>
+
+
+
+            <!-- tools-dropdown removed -->
+        </div>
+    </div>
+    <div class="project-tabs-wrapper" style="display: flex; flex-direction: column; background: var(--tabs-bg, #e2e8f0); border-bottom: 1px solid var(--border);">
+        <!-- Upper Row: Projects selection and action tabs -->
+        <div class="project-tabs-container" id="project-tabs-container" style="display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; padding: 4px 6px 0 6px; gap: 4px;">
+            <!-- Managed dynamically by script.js -->
+        </div>
+        <!-- Lower Row: Mapped graphs within the active project -->
+        <div class="graph-tabs-container" id="graph-tabs-container" style="display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; padding: 2px 6px 4px 12px; gap: 4px; border-top: 1px dashed var(--border); background: var(--tabs-sub-bg, rgba(255,255,255,0.02));">
+            <!-- Managed dynamically by script.js -->
+        </div>
+    </div>
+
+    <div id="graph-container" style="position:relative;">
+        <div id="active-filter-banner" class="active-filter-banner"></div>
+
+        <div id="axis-control-panel" class="draggable-panel" style="display:block; position:absolute; top:144px; right:16px; left:auto; bottom:auto; z-index:10;">
+            <div class="panel-header" id="axis-panel-header">
+                <div class="drag-handle" id="axis-drag-handle" title="Drag to move">⋮⋮</div>
+                <div style="flex:1; font-size:10px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em; padding-left:4px;" data-i18n="axis_settings_header">Axis Settings</div>
+                <button class="panel-minimize-btn" onclick="toggleMinimizePanel(this)" title="Minimize">―</button>
+                <button class="panel-minimize-btn" onclick="togglePanelVisibility('axis-control-panel')" data-i18n-title="title_close" title="Close" style="font-weight:bold; font-size:12px; margin-left: 2px;">×</button>
+            </div>
+            <div class="panel-body" style="display:flex; flex-direction:column; gap:8px; padding:10px 14px;">
+                <!-- Upper Row: X-Axis next to Y-Axis -->
+                <div style="display:flex; gap:8px;">
+                    <div class="form-group" style="flex:1; margin-bottom:0; display:flex; flex-direction:column; gap:3px;">
+                        <label style="font-size:9px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em;" data-i18n="axis_x">横軸(X)</label>
+                        <div style="display:flex; gap:4px; align-items:center; width:100%;">
+                            <select id="axis-x" onchange="handleAxisChange('axis-x')" style="flex:1; width:0; padding:4px 6px; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:var(--radius-sm); color:var(--panel-text); font-size:11px; font-family:var(--font-main); outline:none; cursor:pointer;"></select>
+                            <button onclick="reverseAxis(currentSelections.x)" class="btn-reverse" title="軸の並び順を反転 (Reverse Order)" style="flex:none; padding:4px; width:22px; height:22px; border-radius:var(--radius-sm); background:var(--panel-input-bg); border:1px solid var(--panel-divider); color:var(--panel-text); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold; transition:all 0.2s;">⇆</button>
+                        </div>
+                    </div>
+                    <div class="form-group" style="flex:1; margin-bottom:0; display:flex; flex-direction:column; gap:3px;">
+                        <label style="font-size:9px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em;" data-i18n="axis_y">縦軸(Y)</label>
+                        <div style="display:flex; gap:4px; align-items:center; width:100%;">
+                            <select id="axis-y" onchange="handleAxisChange('axis-y')" style="flex:1; width:0; padding:4px 6px; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:var(--radius-sm); color:var(--panel-text); font-size:11px; font-family:var(--font-main); outline:none; cursor:pointer;"></select>
+                            <button onclick="reverseAxis(currentSelections.y)" class="btn-reverse" title="軸の並び順を反転 (Reverse Order)" style="flex:none; padding:4px; width:22px; height:22px; border-radius:var(--radius-sm); background:var(--panel-input-bg); border:1px solid var(--panel-divider); color:var(--panel-text); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold; transition:all 0.2s;">⇅</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- Lower Row: Label Position next to Grouping -->
+                <div style="display:flex; gap:8px;">
+                    <div class="form-group" style="flex:1; margin-bottom:0; display:flex; flex-direction:column; gap:3px;">
+                        <label style="font-size:9px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em;" data-i18n="axis_label_pos">文字位置</label>
+                        <select id="label-position" onchange="saveSelectionAndRender('label-position')" style="width:100%; padding:4px 6px; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:var(--radius-sm); color:var(--panel-text); font-size:11px; font-family:var(--font-main); outline:none; cursor:pointer;">
+                            <option value="top" data-i18n="pos_top">上</option>
+                            <option value="center" data-i18n="pos_center">中央</option>
+                            <option value="bottom" selected data-i18n="pos_bottom">下</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex:1; margin-bottom:0; display:flex; flex-direction:column; gap:3px;">
+                        <label style="font-size:9px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em;" data-i18n="axis_group">枠囲み(G)</label>
+                        <select id="axis-group" onchange="saveSelectionAndRender('axis-group')" style="width:100%; padding:4px 6px; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:var(--radius-sm); color:var(--panel-text); font-size:11px; font-family:var(--font-main); outline:none; cursor:pointer;"></select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="date-scale-selector-container" class="draggable-panel" style="display:none; position:absolute; top:16px; right:16px; left:auto; bottom:auto; z-index:10;">
+            <div class="panel-header" id="scale-panel-header">
+                <div class="drag-handle" id="scale-drag-handle" title="Drag to move">⋮⋮</div>
+                <div style="flex:1; font-size:10px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em; padding-left:4px;" data-i18n="scale_header">Scale</div>
+                <button class="panel-minimize-btn" onclick="toggleMinimizePanel(this)" title="Minimize">―</button>
+                <button class="panel-minimize-btn" onclick="togglePanelVisibility('date-scale-selector-container')" data-i18n-title="title_close" title="Close" style="font-weight:bold; font-size:12px; margin-left: 2px;">×</button>
+            </div>
+            <div class="panel-body" style="display:flex; flex-direction:column; gap:8px;">
+                <div class="scale-btn-group" style="display:flex; gap:4px; width:100%; justify-content:space-between;">
+                    <button class="scale-btn active" data-scale="day" onclick="changeDateScale('day')" data-i18n="scale_day" style="padding:4px 2px; font-size:10px; font-weight:bold; border-radius:20px; border:none; background:var(--primary); color:#ffffff; cursor:pointer; transition:all 0.2s; flex:1; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">日</button>
+                    <button class="scale-btn" data-scale="week" onclick="changeDateScale('week')" data-i18n="scale_week" style="padding:4px 2px; font-size:10px; font-weight:bold; border-radius:20px; border:none; background:none; color:var(--text); cursor:pointer; transition:all 0.2s; flex:1; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">週</button>
+                    <button class="scale-btn" data-scale="month" onclick="changeDateScale('month')" data-i18n="scale_month" style="padding:4px 2px; font-size:10px; font-weight:bold; border-radius:20px; border:none; background:none; color:var(--text); cursor:pointer; transition:all 0.2s; flex:1; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">月</button>
+                    <button class="scale-btn" data-scale="quarter" onclick="changeDateScale('quarter')" data-i18n="scale_quarter" style="padding:4px 2px; font-size:10px; font-weight:bold; border-radius:20px; border:none; background:none; color:var(--text); cursor:pointer; transition:all 0.2s; flex:1; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">半期</button>
+                    <button class="scale-btn" data-scale="year" onclick="changeDateScale('year')" data-i18n="scale_year" style="padding:4px 2px; font-size:10px; font-weight:bold; border-radius:20px; border:none; background:none; color:var(--text); cursor:pointer; transition:all 0.2s; flex:1; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">年</button>
+                </div>
+
+            </div>
+        </div>
+        <div id="info-panel" class="draggable-panel" style="position:absolute; top:285px; right:16px; left:auto; bottom:auto; z-index:10;">
+            <div class="panel-header" id="info-panel-header">
+                <div class="drag-handle" id="info-drag-handle" title="Drag to move">⋮⋮</div>
+                <div style="flex:1; font-size:10px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em; padding-left:4px;" data-i18n="legend_title">📋 Legend</div>
+                <button class="panel-minimize-btn" onclick="toggleMinimizePanel(this)" title="Minimize">―</button>
+                <button class="panel-minimize-btn" onclick="togglePanelVisibility('info-panel')" data-i18n-title="title_close" title="Close" style="font-weight:bold; font-size:12px; margin-left: 2px;">×</button>
+            </div>
+            <div class="panel-body" style="display:flex; flex-direction:column; gap:8px; padding:10px 14px;">
+                <div style="display:flex; gap:12px; max-height:250px; overflow-y:auto; width:100%;">
+                    <!-- 色分けカラム -->
+                    <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                        <div class="form-group" style="display:flex; flex-direction:column; gap:3px;">
+                            <label style="font-size:9px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em;" data-i18n="color_by">● 色分け</label>
+                            <select id="axis-color" onchange="saveSelectionAndColor()" style="width:100%; padding:4px 6px; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:var(--radius-sm); color:var(--panel-text); font-size:11px; font-family:var(--font-main); outline:none; cursor:pointer;"></select>
+                        </div>
+                        <div id="legend-color-items" style="margin-top:4px; display:flex; flex-direction:column; gap:4px;"></div>
+                    </div>
+                    <!-- 形状分けカラム -->
+                    <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                        <div class="form-group" style="display:flex; flex-direction:column; gap:3px;">
+                            <label style="font-size:9px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em;" data-i18n="shape_by">▲ 形状分け</label>
+                            <select id="axis-shape" onchange="saveSelectionAndRender('axis-shape')" style="width:100%; padding:4px 6px; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:var(--radius-sm); color:var(--panel-text); font-size:11px; font-family:var(--font-main); outline:none; cursor:pointer;"></select>
+                        </div>
+                        <div id="legend-shape-items" style="margin-top:4px; display:flex; flex-direction:column; gap:4px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="stats-panel" class="draggable-panel" style="position:absolute; top:520px; right:16px; left:auto; bottom:auto; z-index:10;">
+            <div class="panel-header" id="stats-panel-header">
+                <div class="drag-handle" id="stats-drag-handle" title="Drag to move">⋮⋮</div>
+                <div style="flex:1; font-size:10px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em; padding-left:4px;" data-i18n="stats_title">📊 Statistics</div>
+                <button class="panel-minimize-btn" onclick="toggleMinimizePanel(this)" title="Minimize">―</button>
+                <button class="panel-minimize-btn" onclick="togglePanelVisibility('stats-panel')" data-i18n-title="title_close" title="Close" style="font-weight:bold; font-size:12px; margin-left: 2px;">×</button>
+            </div>
+            <div class="panel-body" style="padding:10px 14px; display:flex; flex-direction:column; gap:8px;">
+                <div class="stats-body" id="stats-body" style="max-height: 320px; overflow-y: auto; padding-right: 4px; display:block;"></div>
+            </div>
+        </div>
+
+        <!-- 新設：統計グラフ設定パネル (Stats Chart Config Panel) -->
+        <div id="stats-chart-config-panel" class="draggable-panel" style="display:none; position:absolute; top:144px; left:16px; right:auto; bottom:auto; z-index:10;">
+            <div class="panel-header" id="stats-chart-config-header">
+                <div class="drag-handle" id="stats-chart-config-drag-handle" title="Drag to move">⋮⋮</div>
+                <div style="flex:1; font-size:10px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em; padding-left:4px;" data-i18n="stats_chart_config_header">Chart Settings</div>
+                <button class="panel-minimize-btn" onclick="toggleMinimizePanel(this)" title="Minimize">―</button>
+                <button class="panel-minimize-btn" onclick="document.getElementById('stats-chart-config-panel').style.display='none'" data-i18n-title="title_close" title="Close" style="font-weight:bold; font-size:12px; margin-left: 2px;">×</button>
+            </div>
+            <div class="panel-body" style="display:flex; flex-direction:column; gap:8px; padding:10px 14px; min-width: 220px;">
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <label style="font-size:9px; font-weight:700; color:var(--panel-muted); min-width:60px;" data-i18n="stats_chart_type">種類:</label>
+                        <select id="stats-chart-type" onchange="updateStatsChart()" style="flex:1; padding:4px 6px; font-size:11px; border:1px solid var(--panel-divider); background:var(--panel-input-bg); color:var(--panel-text); border-radius:4px; outline:none; cursor:pointer;">
+                            <option value="bar" data-i18n="stats_chart_type_bar">📊 棒グラフ</option>
+                            <option value="stacked" data-i18n="stats_chart_type_stacked">🥞 積み上げグラフ</option>
+                            <option value="line" data-i18n="stats_chart_type_line">📈 折れ線グラフ</option>
+                            <option value="pie" data-i18n="stats_chart_type_pie">🍕 円グラフ</option>
+                            <option value="donut" data-i18n="stats_chart_type_donut">🍩 ドーナツグラフ</option>
+                        </select>
+                    </div>
+                    <div id="stats-chart-direction-container" style="display:flex; gap:6px; align-items:center;">
+                        <label style="font-size:9px; font-weight:700; color:var(--panel-muted); min-width:60px;" data-i18n="stats_chart_direction">方向:</label>
+                        <select id="stats-chart-direction" onchange="updateStatsChart()" style="flex:1; padding:4px 6px; font-size:11px; border:1px solid var(--panel-divider); background:var(--panel-input-bg); color:var(--panel-text); border-radius:4px; outline:none; cursor:pointer;">
+                            <option value="horizontal" data-i18n="stats_chart_direction_horizontal">⇆ 横方向</option>
+                            <option value="vertical" data-i18n="stats_chart_direction_vertical">⇅ 縦方向</option>
+                        </select>
+                    </div>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <label style="font-size:9px; font-weight:700; color:var(--panel-muted); min-width:60px;" data-i18n="stats_chart_groupby">切り口:</label>
+                        <select id="stats-chart-groupby" onchange="updateStatsChart()" style="flex:1; padding:4px 6px; font-size:11px; border:1px solid var(--panel-divider); background:var(--panel-input-bg); color:var(--panel-text); border-radius:4px; outline:none; cursor:pointer;"></select>
+                    </div>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <label style="font-size:9px; font-weight:700; color:var(--panel-muted); min-width:60px;" data-i18n="stats_chart_metric">集計値:</label>
+                        <select id="stats-chart-metric" onchange="updateStatsChart()" style="flex:1; padding:4px 6px; font-size:11px; border:1px solid var(--panel-divider); background:var(--panel-input-bg); color:var(--panel-text); border-radius:4px; outline:none; cursor:pointer;"></select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 新設：メイン統計グラフ描画領域 -->
+        <div id="main-stats-chart-container" style="display:none; width: 100%; height: calc(100vh - 180px); min-height: 500px; padding: 0; box-sizing: border-box; overflow: hidden; background: var(--bg-color); position: relative; z-index: 1; flex-direction: column;">
+            <!-- Capsules Header -->
+            <div id="stats-chart-capsules-header" style="display:flex; justify-content:center; gap:24px; padding:16px 0; border-bottom: 1px solid var(--panel-border); background: var(--panel-header-bg); flex-shrink: 0; z-index: 5;">
+                <!-- Group By Capsule -->
+                <div class="stats-capsule" style="display:flex; align-items:center; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:14px; padding:4px 12px; gap:10px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                    <span onclick="shiftChartAxis('groupby', -1)" style="cursor:pointer; user-select:none; font-size:11px; color:var(--panel-muted); transition:color 0.2s; font-weight:bold;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--panel-muted)'">◀</span>
+                    <div style="display:flex; flex-direction:column; align-items:center; min-width:90px;">
+                        <span style="font-size:8px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em;" data-i18n="stats_chart_groupby">切り口</span>
+                        <span id="stats-capsule-groupby-value" style="font-size:11px; font-weight:600; color:var(--panel-text);"></span>
+                    </div>
+                    <span onclick="shiftChartAxis('groupby', 1)" style="cursor:pointer; user-select:none; font-size:11px; color:var(--panel-muted); transition:color 0.2s; font-weight:bold;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--panel-muted)'">▶</span>
+                </div>
+                
+                <!-- Metric Capsule -->
+                <div class="stats-capsule" style="display:flex; align-items:center; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:14px; padding:4px 12px; gap:10px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                    <span onclick="shiftChartAxis('metric', -1)" style="cursor:pointer; user-select:none; font-size:11px; color:var(--panel-muted); transition:color 0.2s; font-weight:bold;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--panel-muted)'">◀</span>
+                    <div style="display:flex; flex-direction:column; align-items:center; min-width:110px;">
+                        <span style="font-size:8px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em;" data-i18n="stats_chart_metric">集計値</span>
+                        <span id="stats-capsule-metric-value" style="font-size:11px; font-weight:600; color:var(--panel-text);"></span>
+                    </div>
+                    <span onclick="shiftChartAxis('metric', 1)" style="cursor:pointer; user-select:none; font-size:11px; color:var(--panel-muted); transition:color 0.2s; font-weight:bold;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--panel-muted)'">▶</span>
+                </div>
+
+                <!-- Color By (Stacking) Capsule -->
+                <div class="stats-capsule" style="display:flex; align-items:center; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:14px; padding:4px 12px; gap:10px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                    <span onclick="shiftChartAxis('color', -1)" style="cursor:pointer; user-select:none; font-size:11px; color:var(--panel-muted); transition:color 0.2s; font-weight:bold;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--panel-muted)'">◀</span>
+                    <div style="display:flex; flex-direction:column; align-items:center; min-width:90px;">
+                        <span style="font-size:8px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em;" data-i18n="color_by">色分け</span>
+                        <span id="stats-capsule-color-value" style="font-size:11px; font-weight:600; color:var(--panel-text);"></span>
+                    </div>
+                    <span onclick="shiftChartAxis('color', 1)" style="cursor:pointer; user-select:none; font-size:11px; color:var(--panel-muted); transition:color 0.2s; font-weight:bold;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--panel-muted)'">▶</span>
+                </div>
+
+                <!-- Type Capsule -->
+                <div class="stats-capsule" style="display:flex; align-items:center; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:14px; padding:4px 12px; gap:10px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                    <span onclick="shiftChartAxis('type', -1)" style="cursor:pointer; user-select:none; font-size:11px; color:var(--panel-muted); transition:color 0.2s; font-weight:bold;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--panel-muted)'">◀</span>
+                    <div style="display:flex; flex-direction:column; align-items:center; min-width:90px;">
+                        <span style="font-size:8px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em;" data-i18n="stats_chart_type">種類</span>
+                        <span id="stats-capsule-type-value" style="font-size:11px; font-weight:600; color:var(--panel-text);"></span>
+                    </div>
+                    <span onclick="shiftChartAxis('type', 1)" style="cursor:pointer; user-select:none; font-size:11px; color:var(--panel-muted); transition:color 0.2s; font-weight:bold;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--panel-muted)'">▶</span>
+                </div>
+
+                <!-- Direction Capsule -->
+                <div id="stats-capsule-direction-container" class="stats-capsule" style="display:flex; align-items:center; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:14px; padding:4px 12px; gap:10px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                    <span onclick="shiftChartAxis('direction', -1)" style="cursor:pointer; user-select:none; font-size:11px; color:var(--panel-muted); transition:color 0.2s; font-weight:bold;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--panel-muted)'">◀</span>
+                    <div style="display:flex; flex-direction:column; align-items:center; min-width:90px;">
+                        <span style="font-size:8px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em;" data-i18n="stats_chart_direction">方向</span>
+                        <span id="stats-capsule-direction-value" style="font-size:11px; font-weight:600; color:var(--panel-text);"></span>
+                    </div>
+                    <span onclick="shiftChartAxis('direction', 1)" style="cursor:pointer; user-select:none; font-size:11px; color:var(--panel-muted); transition:color 0.2s; font-weight:bold;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--panel-muted)'">▶</span>
+                </div>
+                
+                <!-- Toggle Config Panel Button -->
+                <button onclick="toggleStatsChartConfigPanel()" class="stats-capsule-btn" style="display:flex; align-items:center; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:14px; padding:6px 16px; gap:6px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor:pointer; color:var(--panel-text); font-size:11px; font-weight:600; font-family:var(--font-main); transition: background-color 0.2s, border-color 0.2s; outline:none; height: fit-content; align-self: center;" onmouseover="this.style.background='var(--panel-header-bg)'; this.style.borderColor='var(--primary)';" onmouseout="this.style.background='var(--panel-input-bg)'; this.style.borderColor='var(--panel-divider)';">
+                    <span>⚙️</span>
+                    <span data-i18n="stats_chart_config_header">Chart Settings</span>
+                </button>
+            </div>
+            <!-- Actual chart drawing area -->
+            <div id="main-stats-chart-drawing-area" style="flex: 1; width: 100%; height: 100%; padding: 0; box-sizing: border-box; overflow: hidden; position: relative;"></div>
+        </div>
+
+
+
+        <div id="bulk-edit-panel" class="draggable-panel" style="display:none; position:absolute; top:285px; left:16px; right:auto; bottom:auto; z-index:10;">
+            <div class="panel-header" id="bulk-edit-panel-header">
+                <div class="drag-handle" id="bulk-drag-handle" data-i18n-title="title_drag" title="Drag to move">⋮⋮</div>
+                <div style="flex:1; font-size:10px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em; padding-left:4px;" id="bulk-edit-title-text" data-i18n="bulk_edit_title">👥 一括編集 / Bulk Edit</div>
+                <button class="panel-minimize-btn" onclick="toggleMinimizePanel(this)" data-i18n-title="title_minimize" title="Minimize">―</button>
+                <button class="panel-minimize-btn" onclick="hideBulkEditPanel()" data-i18n-title="title_close" title="Close" style="font-weight:bold; font-size:12px; margin-left: 2px;">×</button>
+            </div>
+            <div class="panel-body">
+                <div style="font-size: 11px; color: var(--panel-text); margin-bottom: 4px;">
+                    <span id="bulk-selected-count">0</span> <span id="bulk-selected-text" data-i18n="bulk_selected_suffix">nodes selected</span>
+                </div>
+                
+                <div class="form-group" style="display:flex; flex-direction:column; gap:3px;">
+                    <label style="font-size:9px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em;" data-i18n="bulk_set_value">一括値変更 / Set Field Value</label>
+                    <select id="bulk-field-select" onchange="onBulkFieldChange()" style="width:100%; padding:4px 6px; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:var(--radius-sm); color:var(--panel-text); font-size:11px; font-family:var(--font-main); outline:none; cursor:pointer;">
+                        <option value="">-- フィールドを選択 --</option>
+                    </select>
+                </div>
+                
+                <div id="bulk-value-input-container" style="display:none; flex-direction:column; gap:6px;">
+                </div>
+                
+                <div style="display:flex; gap:8px; margin-top: 8px;">
+                    <button class="btn-success" onclick="applyBulkEdit()" style="flex:1; font-size:11px; padding:6px 8px; justify-content:center;" data-i18n="btn_apply">適用</button>
+                    <button class="btn-danger" onclick="deleteBulkNodes()" style="flex:1; font-size:11px; padding:6px 8px; justify-content:center;" data-i18n="btn_delete_bulk">削除</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="node-detail-panel" class="draggable-panel" style="display:none; position:absolute; top:285px; left:16px; right:auto; bottom:auto; z-index:10;">
+            <div class="panel-header" id="node-detail-panel-header">
+                <div class="drag-handle" id="node-drag-handle" data-i18n-title="title_drag" title="Drag to move">⋮⋮</div>
+                <div style="flex:1; font-size:10px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em; padding-left:4px;" id="node-detail-title-text" data-i18n="node_details_header">✏️ Node Details</div>
+                <button class="panel-minimize-btn" onclick="toggleMinimizePanel(this)" data-i18n-title="title_minimize" title="Minimize">―</button>
+                <button class="panel-minimize-btn" onclick="closeNodeDetailPanel()" data-i18n-title="title_close" title="Close" style="font-weight:bold; font-size:12px; margin-left: 2px;">×</button>
+            </div>
+            <div class="panel-body">
+                <input type="hidden" id="node-detail-old-id" value="">
+                
+                <!-- Section 1: Basic Info -->
+                <div class="detail-section" id="detail-sec-basic">
+                    <div class="detail-section-header" onclick="toggleDetailSection('detail-sec-basic')">
+                        <div class="detail-section-title">
+                            <span>📝</span>
+                            <span data-i18n="sec_basic_info">基本情報</span>
+                        </div>
+                        <span class="detail-section-toggle">▼</span>
+                    </div>
+                    <div class="detail-section-body">
+                        <div class="form-group">
+                            <label data-i18n="task_name">ノード名</label>
+                            <input type="text" id="node-detail-name" placeholder="ノード名" data-i18n-ph="task_name_ph">
+                        </div>
+                        <div class="form-group">
+                            <label data-i18n="node_size">ノードサイズ</label>
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <input type="range" id="node-detail-size" min="10" max="300" value="100" style="flex:1;">
+                                <input type="number" id="node-detail-size-num" min="10" max="300" value="100" style="width:50px; padding:2px; font-size:11px; border-radius:3px; border:1px solid var(--panel-border); background:var(--panel-input-bg); color:var(--text); text-align:right;">
+                                <span>%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Fields -->
+                <div class="detail-section" id="detail-sec-fields">
+                    <div class="detail-section-header" onclick="toggleDetailSection('detail-sec-fields')">
+                        <div class="detail-section-title">
+                            <span>⚙️</span>
+                            <span data-i18n="sec_fields">フィールド</span>
+                        </div>
+                        <span class="detail-section-toggle">▼</span>
+                    </div>
+                    <div class="detail-section-body">
+                        <!-- Search Box for custom fields when they are numerous -->
+                        <div class="field-search-wrapper" style="position: relative; margin-bottom: 2px;">
+                            <input type="text" id="node-detail-field-search" placeholder="フィールドを検索..." data-i18n-ph="field_search_ph" style="padding-right: 20px; font-size: 11px;">
+                            <span style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--panel-muted); pointer-events: none;">🔍</span>
+                        </div>
+                        <!-- Dynamic Fields Scroll Container -->
+                        <div id="node-detail-axes-container" style="display:block; height:180px; min-height:80px; max-height:800px; overflow-y:auto; padding:4px; border:1px solid var(--panel-divider); border-radius:var(--radius-sm); background:rgba(0,0,0,0.02); resize:vertical;"></div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Relations -->
+                <div class="detail-section" id="detail-sec-relations">
+                    <div class="detail-section-header" onclick="toggleDetailSection('detail-sec-relations')">
+                        <div class="detail-section-title">
+                            <span>🔗</span>
+                            <span data-i18n="sec_relations">関連設定</span>
+                        </div>
+                        <span class="detail-section-toggle">▼</span>
+                    </div>
+                    <div class="detail-section-body">
+                        <!-- Existing Relations -->
+                        <div class="form-group" id="node-detail-links-group" style="display:none; margin-bottom:0;">
+                            <label data-i18n="existing_links">設定済みの関連タスク</label>
+                            <div id="node-detail-links-container" style="display:flex; flex-direction:column; gap:4px; max-height:80px; overflow-y:auto; padding:4px; background:var(--panel-input-bg); border:1px solid var(--panel-divider); border-radius:var(--radius-sm);"></div>
+                        </div>
+
+                        <!-- Add Relation -->
+                        <div class="form-group" id="node-detail-relation-group" style="margin-bottom:0;">
+                            <label data-i18n="add_relation">新しく関連を追加</label>
+                            <select id="node-detail-relation"><option value="">-- None --</option></select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 4: Media & Notes -->
+                <div class="detail-section" id="detail-sec-media">
+                    <div class="detail-section-header" onclick="toggleDetailSection('detail-sec-media')">
+                        <div class="detail-section-title">
+                            <span>🖼️</span>
+                            <span data-i18n="sec_media_notes">画像・メモ</span>
+                        </div>
+                        <span class="detail-section-toggle">▼</span>
+                    </div>
+                    <div class="detail-section-body">
+                        <!-- Image (Upper) -->
+                        <div class="form-group">
+                            <label data-i18n="task_image">画像</label>
+                            <div style="display:flex; gap:6px; margin-bottom:4px;">
+                                <button type="button" class="btn-secondary" onclick="requestImageAssignmentDetail()" style="padding:4px 8px; font-size:10px; flex:1;" data-i18n="btn_set_image">選択</button>
+                                <button type="button" class="btn-secondary" id="btn-edit-image-detail" style="display:none; padding:4px 8px; font-size:10px; flex:1;" onclick="openImageCropModal()" data-i18n="btn_edit_image">編集</button>
+                                <button type="button" class="btn-danger" id="btn-clear-image-detail" style="display:none; padding:4px 8px; font-size:10px; flex:1;" onclick="clearTaskImageDetail()" data-i18n="btn_clear_image">削除</button>
+                            </div>
+                            <img id="node-detail-image-preview" style="max-width:100%; max-height:80px; object-fit:contain; border:1px solid var(--panel-border); border-radius:var(--radius-sm); display:none; background:var(--panel-hover); padding:4px; margin: 0 auto;" />
+                            <input type="hidden" id="node-detail-image-base64" value="">
+                        </div>
+
+                        <!-- Memo (Lower) -->
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label data-i18n="task_memo">メモ (任意)</label>
+                            <textarea id="node-detail-memo" placeholder="詳細や備考..." data-i18n-ph="task_memo_ph" style="min-height: 40px;"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 4px; padding: 0 4px;">
+                    <button type="button" id="btn-delete-detail" class="btn-danger" style="padding: 6px; font-size: 11px; width: 100%;" onclick="deleteCurrentTaskDetail()" data-i18n="btn_delete">ノードを削除</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- フィルタコントロールパネル (ドラッガブル) -->
+        <div id="filter-control-panel" class="draggable-panel minimized" style="position:absolute; top:16px; left:16px; right:auto; bottom:auto; z-index:10;">
+            <div class="panel-header" id="filter-panel-header">
+                <div class="drag-handle" id="filter-drag-handle" title="Drag to move">⋮⋮</div>
+                <div style="flex:1; font-size:10px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em; padding-left:4px;" data-i18n="filter_title">🔍 Filtering</div>
+                <button class="panel-minimize-btn" onclick="toggleMinimizePanel(this)" title="Restore">▢</button>
+                <button class="panel-minimize-btn" onclick="togglePanelVisibility('filter-control-panel')" data-i18n-title="title_close" title="Close" style="font-weight:bold; font-size:12px; margin-left: 2px;">×</button>
+            </div>
+            <div class="panel-body" style="padding:10px 14px; max-height: 400px; overflow-y: auto;">
+                <div class="form-group" style="display:flex; flex-direction:column; gap:4px;">
+                    <label style="font-size:9px; font-weight:700; color:var(--panel-muted); text-transform:uppercase; letter-spacing:0.05em;" data-i18n="filter_task">ノードを選択して絞り込み</label>
+                    <input type="text" id="filter-task-search" placeholder="ノード名で検索..." data-i18n-ph="filter_task_ph" oninput="searchFilterTasks()" style="width:100%; box-sizing:border-box; padding:6px; border:1px solid var(--panel-divider); border-radius:4px; font-size:12px; background:var(--panel-input-bg); color:var(--panel-text); outline:none;">
+                    <div id="filter-task-list" style="max-height: 120px; overflow-y: auto; border: 1px solid var(--panel-divider); border-radius: 6px; padding: 6px; background: rgba(0,0,0,0.05); font-size:11px; display:flex; flex-direction:column; gap:4px; margin-top:4px;"></div>
+                    <div style="font-size:10px; text-align:right; margin-top:4px;">
+                        <span style="color:var(--primary); cursor:pointer; font-weight:600;" onclick="toggleFilterTasks(true)" data-i18n="select_all">すべて選択</span> <span style="color:var(--panel-divider);">|</span> 
+                        <span style="color:var(--primary); cursor:pointer; font-weight:600;" onclick="toggleFilterTasks(false)" data-i18n="deselect_all">すべて解除</span>
+                    </div>
+                </div>
+                <div id="filter-axes-container" style="margin-top:10px; display:flex; flex-direction:column; gap:8px;"></div>
+                <button class="btn-secondary" onclick="resetFilters()" style="margin-top:12px; width:100%; padding:6px; font-size:11px;" data-i18n="btn_reset_filters">すべてのフィルタをリセット</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 統合プロジェクト管理モーダル (Unified Project Manager Modal) -->
+    <div id="project-manager-modal" class="modal-overlay" onclick="closeProjectManagerModalOnOverlay(event)" style="display:none;">
+        <div class="modal-window" style="max-width: 95%; width: 1600px; height: 90vh; min-height: 500px; max-height: 92%; display: flex; flex-direction: column;">
+            <div class="modal-header">
+                <span class="modal-title-icon">📁</span>
+                <div class="modal-title-text" data-i18n="project_mgmt_title">プロジェクト管理</div>
+                <button class="modal-close-btn" onclick="closeProjectManagerModal()">×</button>
+            </div>
+            <div class="modal-body" style="display:flex; flex-direction:column; gap:12px; flex: 1; overflow: hidden; min-height: 0;">
+                <!-- Tab Headers -->
+                <div class="tab-header-buttons" style="display:flex; gap:8px; border-bottom:1px solid var(--border); padding-bottom:8px; flex-shrink: 0;">
+                    <button id="project-list-tab-btn" class="btn-tab active" onclick="switchProjectManagerTab('list')" data-i18n="tab_project_list">📋 プロジェクト一覧</button>
+                    <button id="project-fields-tab-btn" class="btn-tab" onclick="switchProjectManagerTab('fields')" data-i18n="tab_project_fields">⚙️ フィールドリスト</button>
+                </div>
+
+                <!-- Tab 1: Project List -->
+                <div id="project-list-tab" class="table-view-container table-view-container-inner" style="display:flex !important; flex-direction:column; flex: 1; overflow: hidden; min-height: 0;">
+                    <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; flex-shrink: 0;">
+                        <h2 style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text); white-space: nowrap;" data-i18n="tab_project_list">プロジェクト一覧</h2>
+                        <div class="csv-actions">
+                            <button class="btn-util" onclick="exportProjectsCSVClick()" data-i18n="btn_export_csv">⬇️ CSV書き出し</button>
+                            <label onclick="importProjectsCSVClick(event)">⬆️ <span data-i18n="btn_import_csv">CSV読み込み</span></label>
+                            <input type="file" id="importProjectsFile" accept=".csv" style="display:none;" onchange="importProjectsCSV(event)">
+                            <button class="btn-success" style="margin-left: 8px;" onclick="createProject()" data-i18n="btn_new_project">＋ 新規プロジェクト</button>
+                            <button id="btn-delete-selected-projects" class="btn-danger" style="margin-left: 8px;" onclick="deleteSelectedProjects()" data-i18n-title="tooltip_delete_fields" title="Delete selected items">🗑️</button>
+                        </div>
+                    </div>
+                    <div style="overflow-x: auto; overflow-y: auto; flex: 1; min-height: 0; padding-bottom: 12px; border: 1px solid var(--border); border-radius: 6px;">
+                        <table class="data-table" id="project-list-grid-table">
+                            <thead>
+                                <tr id="project-list-grid-head"></tr>
+                            </thead>
+                            <tbody id="project-list-grid-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Field Settings -->
+                <div id="project-fields-tab" class="table-view-container table-view-container-inner" style="display:none !important; flex-direction:column; flex: 1; overflow: hidden; min-height: 0;">
+                    <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; flex-shrink: 0;">
+                        <h2 style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text); white-space: nowrap;" data-i18n="tab_project_fields">フィールドリスト</h2>
+                        <div class="csv-actions">
+                            <button class="btn-util" onclick="exportProjectFieldsCSVClick()" data-i18n="btn_export_csv">⬇️ CSV書き出し</button>
+                            <label onclick="importProjectFieldsCSVClick(event)">⬆️ <span data-i18n="btn_import_csv">CSV読み込み</span></label>
+                            <input type="file" id="importProjectFieldsFile" accept=".csv" style="display:none;" onchange="importProjectFieldsCSV(event)">
+                            <button class="btn-success" style="margin-left: 8px;" onclick="addNewProjectField()" data-i18n="btn_add_project_field">＋ フィールドを追加</button>
+                            <button id="btn-delete-selected-project-fields" class="btn-danger" style="margin-left: 8px;" onclick="deleteSelectedProjectFields()" data-i18n-title="tooltip_delete_project_fields" title="Delete selected project fields">🗑️</button>
+                        </div>
+                    </div>
+                    <div style="overflow-x: auto; overflow-y: auto; flex: 1; min-height: 0; padding-bottom: 20px; border: 1px solid var(--border); border-radius: 6px;">
+                        <table class="data-table" id="project-fields-grid-table">
+                            <thead id="project-fields-grid-head"></thead>
+                            <tbody id="project-fields-grid-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- プロジェクト属性編集モーダル (Inline Settings Modal) -->
+    <div id="project-settings-modal" class="modal-overlay" onclick="closeProjectSettingsModalOnOverlay(event)" style="display:none;">
+        <div class="modal-window" style="max-width: 600px; width: 100%;">
+            <div class="modal-header">
+                <span class="modal-title-icon">📁</span>
+                <div class="modal-title-text" data-i18n="project_settings_title">プロジェクト設定</div>
+                <button class="modal-close-btn" onclick="closeProjectSettingsModal()">×</button>
+            </div>
+            <div class="modal-body" style="padding: 16px; display:flex; flex-direction:column; gap:16px;">
+                <div class="form-group" style="display:flex; flex-direction:column; gap:4px;">
+                    <label style="font-weight:700; font-size:12px; color:var(--text);" data-i18n="project_name_label">プロジェクト名</label>
+                    <input type="text" id="project-settings-name" class="form-control" style="width:100%;" />
+                </div>
+                <div class="form-group" style="display:flex; flex-direction:column; gap:4px;">
+                    <label style="font-weight:700; font-size:12px; color:var(--text);" data-i18n="project_memo_label">プロジェクトメモ/概要</label>
+                    <textarea id="project-settings-memo" class="form-control" style="width:100%; min-height:100px; resize:vertical; font-family:inherit; font-size:12px;" placeholder="プロジェクトの詳細を入力..." data-i18n-ph="project_memo_ph"></textarea>
+                </div>
+                
+                <!-- Dynamic custom fields container -->
+                <div id="project-settings-dynamic-fields" style="display:flex; flex-direction:column; gap:12px; border-top:1px solid var(--border); padding-top:12px;">
+                    <!-- Dynamically loaded inputs will reside here -->
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+                    <button class="btn-secondary" onclick="closeProjectSettingsModal()" data-i18n="btn_cancel">キャンセル</button>
+                    <button class="btn-primary" onclick="saveProjectSettings()" data-i18n="btn_save">保存・更新</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 統合ノード＆フィールド管理モーダル (Unified Node & Field Management Modal) -->
+    <div id="node-table-modal" class="modal-overlay" onclick="closeNodeTableModalOnOverlay(event)" style="display:none;">
+        <div class="modal-window" style="max-width: 95%; width: 1600px; height: 90vh; min-height: 500px; max-height: 92%; display: flex; flex-direction: column;">
+            <div class="modal-header">
+                <span class="modal-title-icon">📊</span>
+                <div class="modal-title-text" data-i18n="unified_node_mgmt_title">ノード＆フィールド管理</div>
+                <button class="modal-close-btn" onclick="closeNodeTableModal()">×</button>
+            </div>
+            <div class="modal-body" style="display:flex; flex-direction:column; gap:12px; flex: 1; overflow: hidden; min-height: 0;">
+                <!-- Tab Headers -->
+                <div class="tab-header-buttons" style="display:flex; gap:8px; border-bottom:1px solid var(--border); padding-bottom:8px; flex-shrink: 0;">
+                    <button id="node-list-tab-btn" class="btn-tab active" onclick="switchNodeManagementTab('nodes')" data-i18n="tab_node_list">📋 ノードリスト</button>
+                    <button id="node-fields-tab-btn" class="btn-tab" onclick="switchNodeManagementTab('fields')" data-i18n="tab_field_list">⚙️ フィールドリスト</button>
+                </div>
+
+                <!-- Tab 1: Node List (Tasks) -->
+                <div id="node-list-tab" class="table-view-container table-view-container-inner" style="display:flex !important; flex-direction:column; flex: 1; overflow: hidden; min-height: 0;">
+                    <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; flex-shrink: 0;">
+                        <h2 style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text); white-space: nowrap;" data-i18n="task_table_title">ノードリスト</h2>
+                        <div class="csv-actions">
+                            <button class="btn-util" onclick="exportTasksCSVClick()" data-i18n="btn_export_csv">⬇️ CSV書き出し</button>
+                            <label onclick="importTasksCSVClick(event)">⬆️ <span data-i18n="btn_import_csv">CSV読み込み</span></label>
+                            <input type="file" id="importTasksFile" accept=".csv" style="display:none;" onchange="importTasksCSV(event)">
+                            <button class="btn-success" style="margin-left: 8px;" onclick="addNewEmptyTaskFromTable()" data-i18n="btn_new_task">＋ 新規ノード追加</button>
+                            <button id="btn-duplicate-selected-tasks" class="btn-primary" style="margin-left: 8px;" onclick="duplicateSelectedTasks()" data-i18n-title="tooltip_duplicate_nodes" title="Duplicate selected nodes">📋 <span data-i18n="btn_copy">複製</span></button>
+                            <button id="btn-delete-selected-tasks" class="btn-danger" style="margin-left: 8px;" onclick="deleteSelectedTasks()" data-i18n-title="tooltip_delete_nodes" title="Delete selected nodes">🗑️</button>
+                        </div>
+                    </div>
+                    <div id="node-list-table-scroll-container" style="overflow-x: auto; overflow-y: auto; flex: 1; min-height: 0; padding-bottom: 12px; border: 1px solid var(--border); border-radius: 6px;">
+                        <table class="data-table task-table">
+                            <thead><tr id="task-table-header"></tr></thead>
+                            <tbody id="task-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Field List (Masters) -->
+                <div id="node-fields-tab" class="table-view-container table-view-container-inner" style="display:none !important; flex-direction:column; flex: 1; overflow: hidden; min-height: 0;">
+                    <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; flex-shrink: 0;">
+                        <h2 style="margin: 0; font-size: 18px; font-weight: 700; color: var(--text); white-space: nowrap;" data-i18n="master_table_title">フィールドリスト</h2>
+                        <div class="csv-actions">
+                            <button class="btn-util" onclick="exportMastersCSVClick()" data-i18n="btn_export_csv">⬇️ CSV書き出し</button>
+                            <label onclick="importMastersCSVClick(event)">⬆️ <span data-i18n="btn_import_csv">CSV読み込み</span></label>
+                            <input type="file" id="importMastersFile" accept=".csv" style="display:none;" onchange="importMastersCSV(event)">
+                            <button class="btn-success" style="margin-left: 8px;" onclick="addNewAxis()" data-i18n="btn_add_axis">＋ フィールドを追加</button>
+                            <button id="btn-duplicate-selected-master" class="btn-primary" style="margin-left: 8px;" onclick="duplicateSelectedMaster()" data-i18n-title="tooltip_duplicate_fields" title="Duplicate selected items">📋 <span data-i18n="btn_copy">複製</span></button>
+                            <button id="btn-delete-selected-master" class="btn-danger" style="margin-left: 8px;" onclick="deleteSelectedMaster()" data-i18n-title="tooltip_delete_fields" title="Delete selected items">🗑️</button>
+                        </div>
+                    </div>
+                    <div id="field-list-table-scroll-container" style="overflow-x: auto; overflow-y: auto; flex: 1; min-height: 0; padding-bottom: 20px; border: 1px solid var(--border); border-radius: 6px;">
+                        <table class="data-table" id="master-grid-table">
+                            <thead id="master-grid-head"></thead>
+                            <tbody id="master-grid-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ノード画像調整モーダル (Node Image Crop/Edit Modal) -->
+    <div id="image-crop-modal" class="modal-overlay" onclick="closeImageCropModalOnOverlay(event)" style="display:none; align-items:center; justify-content:center; z-index: 10004;">
+        <div class="modal-window" style="max-width: 450px; width: 100%;">
+            <div class="modal-header">
+                <span class="modal-title-icon">🖼️</span>
+                <div class="modal-title-text" data-i18n="edit_image_title">ノード画像の配置調整</div>
+                <button class="modal-close-btn" onclick="closeImageCropModal()">×</button>
+            </div>
+            <div class="modal-body" style="padding: 16px; display:flex; flex-direction:column; gap:16px; align-items:center;">
+                <!-- 調整プレビューエリア -->
+                <div id="image-crop-preview-container" style="width: 150px; height: 150px; border: 2px dashed var(--panel-divider); border-radius: 50%; overflow: hidden; position: relative; cursor: move; background: #e2e8f0; user-select: none; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);">
+                    <img id="image-crop-preview-img" style="position: absolute; pointer-events: none; max-width: none; transform-origin: 0 0;" />
+                    <svg id="image-crop-preview-svg" style="position: absolute; top: 0; left: 0; width: 150px; height: 150px; pointer-events: none; z-index: 5;"></svg>
+                </div>
+                <div style="font-size: 11px; color: var(--panel-muted); text-align: center;" data-i18n="edit_image_help">ドラッグして画像を移動できます</div>
+                
+                <!-- 調整コントロール -->
+                <div style="width: 100%; display: flex; flex-direction: column; gap: 10px;">
+                    <div class="form-group">
+                        <label style="display: flex; justify-content: space-between; font-size:12px;">
+                            <span data-i18n="image_zoom">ズーム</span>
+                            <span id="image-crop-zoom-value">100%</span>
+                        </label>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <input type="range" id="image-crop-zoom" min="0.2" max="5.0" step="0.05" value="1.0" style="flex:1;">
+                            <input type="number" id="image-crop-zoom-num" min="20" max="500" step="5" value="100" style="width:60px; padding:2px; font-size:11px; border-radius:3px; border:1px solid var(--panel-border); background:var(--panel-input-bg); color:var(--text); text-align:right;">
+                            <span>%</span>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 12px; width: 100%;">
+                        <div class="form-group" style="flex:1;">
+                            <label style="font-size:12px;" data-i18n="crop_x">X位置 (px)</label>
+                            <input type="number" id="image-crop-x" step="1" value="0" style="width:100%; padding:4px; font-size:12px; border-radius:3px; border:1px solid var(--panel-border); background:var(--panel-input-bg); color:var(--text);">
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label style="font-size:12px;" data-i18n="crop_y">Y位置 (px)</label>
+                            <input type="number" id="image-crop-y" step="1" value="0" style="width:100%; padding:4px; font-size:12px; border-radius:3px; border:1px solid var(--panel-border); background:var(--panel-input-bg); color:var(--text);">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 操作ボタン -->
+                <div style="display: flex; gap: 8px; width: 100%; margin-top: 8px;">
+                    <button class="btn-secondary" onclick="closeImageCropModal()" style="flex: 1;" data-i18n="btn_cancel">キャンセル</button>
+                    <button class="btn-success" onclick="saveImageCropSettings()" style="flex: 1;" data-i18n="btn_save">保存・適用</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- CSVエラー警告モーダル -->
+    <div id="csv-error-modal" class="modal-overlay" onclick="closeCsvErrorModalOnOverlay(event)" style="display:none; align-items:center; justify-content:center; z-index: 10005;">
+        <div class="modal-window" style="max-width: 700px; width: 100%; max-height: 80vh; display: flex; flex-direction: column;">
+            <div class="modal-header">
+                <span class="modal-title-icon" style="color: #ef4444;">⚠️</span>
+                <div class="modal-title-text" data-i18n="csv_error_title">CSVバリデーションエラー</div>
+                <button class="modal-close-btn" onclick="closeCsvErrorModal()">×</button>
+            </div>
+            <div class="modal-body" style="padding: 16px; display:flex; flex-direction:column; gap:16px; overflow-y: auto;">
+                <p style="margin: 0; color: var(--text-light); font-size: 14px;" data-i18n="csv_error_desc">
+                    インポートしたCSVファイルに不正な値が含まれていました。エラーが発生した箇所にはデフォルト値が設定されました。必要に応じてテーブルビュー等で修正してください。
+                </p>
+                <div style="border: 1px solid var(--panel-divider); border-radius: 8px; overflow: hidden; background: var(--sidebar-input-bg);">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid var(--panel-divider); background: var(--panel-bg);">
+                                <th style="padding: 8px; font-weight: 600; color: var(--text-light);" data-i18n="csv_error_col_node">ノードID</th>
+                                <th style="padding: 8px; font-weight: 600; color: var(--text-light);" data-i18n="csv_error_col_field">フィールド</th>
+                                <th style="padding: 8px; font-weight: 600; color: var(--text-light);" data-i18n="csv_error_col_value">インポートされた値</th>
+                                <th style="padding: 8px; font-weight: 600; color: var(--text-light);" data-i18n="csv_error_col_reason">理由</th>
+                            </tr>
+                        </thead>
+                        <tbody id="csv-error-modal-table-body">
+                            <!-- エラー行がJavaScriptで動的に生成される -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div style="padding: 16px; border-top: 1px solid var(--panel-divider); display: flex; justify-content: flex-end; background: var(--panel-bg);">
+                <button class="btn-success" onclick="closeCsvErrorModal()" data-i18n="btn_confirm" style="padding: 8px 24px;">確認</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Startup Dashboard Modal -->
+<div id="startup-dashboard-modal" class="modal-overlay" style="display: none; align-items: center; justify-content: center; z-index: 10000; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px);">
+    <div class="startup-modal-content" style="background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 16px; box-shadow: var(--shadow-lg); width: 850px; max-width: 95%; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; animation: zoomIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);">
+        <!-- Header -->
+        <div style="padding: 24px 24px 16px 24px; border-bottom: 1px solid var(--panel-divider); text-align: center; position: relative;">
+            <!-- HELP Button and Language Selector at top-right of header -->
+            <div style="position: absolute; top: 20px; right: 24px; display: flex; align-items: center; gap: 8px;">
+                <a href="https://synarrowz.github.io/AppSupport/MultiNodeSyncBuilder/" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; gap: 4px; padding: 5px 12px; font-size: 11px; font-weight: 700; border-radius: 8px; border: 1px solid var(--border); background: var(--sidebar-input-bg); color: var(--text-light); text-decoration: none; transition: all 0.2s; cursor: pointer;" id="lnk-startup-help" onmouseover="this.style.borderColor='var(--primary)'; this.style.color='var(--text)'" onmouseout="this.style.borderColor='var(--border)'; this.style.color='var(--text-light)'">
+                    ❔ <span id="lbl-startup-help">ヘルプ</span>
+                </a>
+                <div style="display: flex; gap: 4px; background: var(--sidebar-input-bg); padding: 4px; border-radius: 8px; border: 1px solid var(--border);">
+                    <button class="lang-switch-btn lang-btn-en" onclick="setLanguage('en')" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; background: var(--primary); color: #ffffff;">EN</button>
+                    <button class="lang-switch-btn lang-btn-ja" onclick="setLanguage('ja')" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; background: transparent; color: var(--text-light);">JA</button>
+                </div>
+            </div>
+            <h1 style="font-size: 24px; font-weight: 700; margin: 0; color: var(--text); background: linear-gradient(135deg, var(--primary) 0%, #a855f7 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">MultiNode Sync Builder</h1>
+            <p style="font-size: 13px; color: var(--text-light); margin: 6px 0 0 0;" data-i18n="startup_desc">Choose how you want to start planning and visualizing</p>
+        </div>
+        
+        <!-- Body -->
+        <div style="flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 24px;">
+            <!-- Primary Options Grid -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <!-- Option 1: Scratch -->
+                <div class="startup-card" onclick="startFromScratch()" style="cursor: pointer; padding: 24px; border: 1px solid var(--panel-border); border-radius: 12px; background: rgba(99, 102, 241, 0.03); display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center;">
+                    <div style="font-size: 40px;">✏️</div>
+                    <div style="font-size: 16px; font-weight: 700; color: var(--text);" data-i18n="startup_scratch_title">Create from Scratch</div>
+                    <div style="font-size: 12px; color: var(--text-light);" data-i18n="startup_scratch_desc">Create an empty project and build it from scratch by adding custom fields and nodes.</div>
+                </div>
+                <!-- Option 2: Open File -->
+                <div class="startup-card" onclick="triggerOpenFileFromStartup()" style="cursor: pointer; padding: 24px; border: 1px solid var(--panel-border); border-radius: 12px; background: rgba(16, 185, 129, 0.03); display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center;">
+                    <div style="font-size: 40px;">📁</div>
+                    <div style="font-size: 16px; font-weight: 700; color: var(--text);" data-i18n="startup_open_title">Open Project</div>
+                    <div style="font-size: 12px; color: var(--text-light);" data-i18n="startup_open_desc">Load and resume from a previously exported project file (.mnsb).</div>
+                </div>
+            </div>
+            
+            <!-- Recent Files Section -->
+            <div id="recent-files-section" style="display: none;">
+                <div style="font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                    <span>⏱️</span> <span data-i18n="startup_recent_title">Recent Projects</span>
+                </div>
+                <div id="startup-recent-files" style="display: flex; flex-direction: column; gap: 8px;">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+            
+            <!-- Templates Section -->
+            <div>
+                <div style="font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                    <span>📋</span> <span data-i18n="startup_templates_title">Create from Templates (6 types)</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px;">
+                    <!-- Gantt -->
+                    <div class="startup-card template-card" onclick="loadTemplateFromStartup('gantt_kanban')" style="cursor: pointer; padding: 16px; border: 1px solid var(--panel-border); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 20px;">📅</span>
+                            <span class="axis-type-badge type-date_period" style="font-size: 8px; margin:0;">Gantt / Timeline</span>
+                        </div>
+                        <div style="font-size: 13px; font-weight: 600; color: var(--text);" data-i18n="template_gantt_title">Gantt & Kanban Timeline</div>
+                        <div style="font-size: 10px; color: var(--text-light); line-height: 1.4;" data-i18n="template_gantt_desc">Manage development roadmaps by combining progress status, duration, priority, and effort.</div>
+                    </div>
+                    <!-- Risk -->
+                    <div class="startup-card template-card" onclick="loadTemplateFromStartup('risk_matrix')" style="cursor: pointer; padding: 16px; border: 1px solid var(--panel-border); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 20px;">⚠️</span>
+                            <span class="axis-type-badge type-number" style="font-size: 8px; margin:0;">Matrix</span>
+                        </div>
+                        <div style="font-size: 13px; font-weight: 600; color: var(--text);" data-i18n="template_risk_title">Risk Assessment Matrix</div>
+                        <div style="font-size: 10px; color: var(--text-light); line-height: 1.4;" data-i18n="template_risk_desc">Visualize threats using a 5-step matrix of probability and impact, tracking mitigation status.</div>
+                    </div>
+                    <!-- Value -->
+                    <div class="startup-card template-card" onclick="loadTemplateFromStartup('value_effort')" style="cursor: pointer; padding: 16px; border: 1px solid var(--panel-border); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 20px;">💡</span>
+                            <span class="axis-type-badge type-number" style="font-size: 8px; margin:0;">Priorities</span>
+                        </div>
+                        <div style="font-size: 13px; font-weight: 600; color: var(--text);" data-i18n="template_value_title">Value vs Effort Prioritization</div>
+                        <div style="font-size: 10px; color: var(--text-light); line-height: 1.4;" data-i18n="template_value_desc">Identify quick-win features using two axes: development cost (Effort) and user value.</div>
+                    </div>
+                    <!-- 9-Box -->
+                    <div class="startup-card template-card" onclick="loadTemplateFromStartup('nine_box')" style="cursor: pointer; padding: 16px; border: 1px solid var(--panel-border); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 20px;">👥</span>
+                            <span class="axis-type-badge type-select" style="font-size: 8px; margin:0;">Talent Grid</span>
+                        </div>
+                        <div style="font-size: 13px; font-weight: 600; color: var(--text);" data-i18n="template_nine_box_title">9-Box Talent Grid</div>
+                        <div style="font-size: 10px; color: var(--text-light); line-height: 1.4;" data-i18n="template_nine_box_desc">Map employee performance and potential to support development and succession planning.</div>
+                    </div>
+                    <!-- Journey -->
+                    <div class="startup-card template-card" onclick="loadTemplateFromStartup('journey_map')" style="cursor: pointer; padding: 16px; border: 1px solid var(--panel-border); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 20px;">🧭</span>
+                            <span class="axis-type-badge type-select" style="font-size: 8px; margin:0;">Journey</span>
+                        </div>
+                        <div style="font-size: 13px; font-weight: 600; color: var(--text);" data-i18n="template_journey_title">Customer Journey Map</div>
+                        <div style="font-size: 10px; color: var(--text-light); line-height: 1.4;" data-i18n="template_journey_desc">Map satisfaction across customer journey phases and trace user action flows.</div>
+                    </div>
+                    <!-- System Architecture -->
+                    <div class="startup-card template-card" onclick="loadTemplateFromStartup('system_map')" style="cursor: pointer; padding: 16px; border: 1px solid var(--panel-border); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 20px;">🖥️</span>
+                            <span class="axis-type-badge type-select" style="font-size: 8px; margin:0;">AWS Config</span>
+                        </div>
+                        <div style="font-size: 13px; font-weight: 600; color: var(--text);" data-i18n="template_system_title">System Architecture Map</div>
+                        <div style="font-size: 10px; color: var(--text-light); line-height: 1.4;" data-i18n="template_system_desc">Visualize connections and security for DNS/CDN, Web, API, and DB layers across environments.</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Footer / Store Upgrade Button (Visible only when free version) -->
+            <div id="startup-store-upgrade-section" style="display: none; padding: 16px 20px; background: rgba(99, 102, 241, 0.05); border-top: 1px solid var(--panel-divider); align-items: center; justify-content: space-between; margin-top: 10px; border-radius: 12px; border: 1px solid rgba(99, 102, 241, 0.15);">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <span style="font-size: 24px;">💎</span>
+                    <div style="text-align: left;">
+                        <div style="font-size: 13px; font-weight: 700; color: var(--text);" id="lbl-startup-upgrade-title">有料版 (Paid Version) にアップグレード</div>
+                        <div style="font-size: 11px; color: var(--text-light); margin-top: 2px;" id="lbl-startup-upgrade-desc">CSVインポート/エクスポート、高解像度画像出力、ノード/フィールド数の制限解除</div>
+                    </div>
+                </div>
+                <button class="btn-primary" onclick="triggerStorePurchase()" style="padding: 8px 16px; border-radius: 8px; font-weight: 700; background: linear-gradient(135deg, var(--primary) 0%, #a855f7 100%); border: none; cursor: pointer; color: white; font-size: 12px; white-space: nowrap;">
+                    <span id="lbl-startup-upgrade-btn">購入する</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- パスワード設定付き保存モーダル -->
+<div id="password-save-modal" class="modal-overlay" onclick="closePasswordSaveModalOnOverlay(event)" style="display:none; align-items:center; justify-content:center; z-index: 10001;">
+    <div class="modal-window" style="max-width: 450px; width: 100%;">
+        <div class="modal-header">
+            <span class="modal-title-icon">🔒</span>
+            <div class="modal-title-text" data-i18n="save_project_title">プロジェクトの保存</div>
+            <button class="modal-close-btn" onclick="closePasswordSaveModal()">×</button>
+        </div>
+        <div class="modal-body" style="padding: 24px; display:flex; flex-direction:column; gap:16px;">
+            <div class="form-group" style="display:flex; flex-direction:row; align-items:center; gap:8px; margin-bottom: 0;">
+                <input type="checkbox" id="save-use-password-chk" onchange="toggleSavePasswordInputs()" style="width:16px; height:16px; cursor:pointer;" />
+                <label for="save-use-password-chk" style="font-weight:700; font-size:13px; color:var(--text); cursor:pointer; text-transform: none; letter-spacing: normal;" data-i18n="save_use_password_label">パスワードを設定して保存する</label>
+            </div>
+            
+            <div id="save-password-fields-container" style="display:flex; flex-direction:column; gap:12px; opacity: 0.5; pointer-events: none; transition: opacity 0.2s ease;">
+                <div class="form-group" style="display:flex; flex-direction:column; gap:4px; margin-bottom: 0;">
+                    <label style="font-weight:700; font-size:12px; color:var(--text); text-transform: none; letter-spacing: normal;" data-i18n="save_password_label">パスワード</label>
+                    <input type="password" id="save-password-input" class="form-control" disabled onkeydown="handleSavePasswordKeydown(event)" style="width:100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-input-bg); color: var(--panel-text); outline: none;" />
+                </div>
+                <div class="form-group" style="display:flex; flex-direction:column; gap:4px; margin-bottom: 0;">
+                    <label style="font-weight:700; font-size:12px; color:var(--text); text-transform: none; letter-spacing: normal;" data-i18n="save_password_confirm_label">パスワード（確認用）</label>
+                    <input type="password" id="save-password-confirm-input" class="form-control" disabled onkeydown="handleSavePasswordKeydown(event)" style="width:100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-input-bg); color: var(--panel-text); outline: none;" />
+                </div>
+                <div style="font-size: 10.5px; color: var(--danger); line-height: 1.4; font-weight: 500; margin-top: 2px;" data-i18n="save_password_warning">
+                    ※パスワードを紛失した場合、データを復元・解除することは開発者側でも不可能です。大切に保管してください。
+                </div>
+                <div id="save-password-error" style="color:var(--danger); font-size:11px; display:none;"></div>
+            </div>
+            
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+                <button class="btn-secondary" onclick="closePasswordSaveModal()" data-i18n="btn_cancel">キャンセル</button>
+                <button class="btn-primary" onclick="submitSaveProject()" data-i18n="btn_save">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- パスワード解除モーダル -->
+<div id="password-decrypt-modal" class="modal-overlay" style="display:none; align-items:center; justify-content:center; z-index: 10002;">
+    <div class="modal-window" style="max-width: 450px; width: 100%;">
+        <div class="modal-header">
+            <span class="modal-title-icon">🔑</span>
+            <div class="modal-title-text" data-i18n="decrypt_project_title">パスワード保護の解除</div>
+        </div>
+        <div class="modal-body" style="padding: 24px; display:flex; flex-direction:column; gap:16px;">
+            <div style="font-size:12px; color:var(--text); line-height: 1.5;" data-i18n="decrypt_prompt">このファイルはパスワードで保護されています。パスワードを入力してください。</div>
+            
+            <div class="form-group" style="display:flex; flex-direction:column; gap:4px; margin-bottom: 0;">
+                <label style="font-weight:700; font-size:12px; color:var(--text); text-transform: none; letter-spacing: normal;" data-i18n="decrypt_password_label">パスワード</label>
+                <input type="password" id="decrypt-password-input" class="form-control" style="width:100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-input-bg); color: var(--panel-text); outline: none;" onkeydown="handleDecryptPasswordKeydown(event)" />
+            </div>
+            <div id="decrypt-password-error" style="color:var(--danger); font-size:11px; display:none;"></div>
+            
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+                <button class="btn-secondary" onclick="cancelDecryptProject()" data-i18n="btn_cancel">キャンセル</button>
+                <button class="btn-primary" onclick="submitDecryptProject()" data-i18n="decrypt_btn">解除して開く</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- カスタム確認モーダル -->
+<div id="confirm-modal" class="modal-overlay" style="display:none; align-items:center; justify-content:center; z-index: 10003;">
+    <div class="modal-window" style="max-width: 400px; width: 100%; border-radius: 12px; background: var(--panel-bg, #ffffff); border: 1px solid var(--sidebar-border, #cbd5e1); box-shadow: 0 10px 25px rgba(0,0,0,0.15);">
+        <div class="modal-header" style="background: rgba(239, 68, 68, 0.08); border-bottom: 1px solid rgba(239, 68, 68, 0.15); padding: 16px 20px;">
+            <span class="modal-title-icon" style="color: #ef4444; font-size: 20px;">⚠️</span>
+            <div id="confirm-modal-title" class="modal-title-text" style="color: #ef4444; font-weight: 800; font-size: 16px;">確認</div>
+        </div>
+        <div class="modal-body" style="padding: 24px; display: flex; flex-direction: column; gap: 20px;">
+            <p id="confirm-modal-message" style="margin: 0; font-size: 14px; color: var(--text, #1e293b); line-height: 1.6; white-space: pre-wrap; word-break: break-all;"></p>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button id="confirm-modal-cancel" class="btn-secondary" style="padding: 8px 16px; border-radius: 8px; font-weight: 600;">キャンセル</button>
+                <button id="confirm-modal-ok" class="btn-danger" style="padding: 8px 16px; border-radius: 8px; font-weight: 600; background: #ef4444; color: white; border: none; cursor: pointer;">削除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 保存確認モーダル -->
+<div id="save-confirm-modal" class="modal-overlay" style="display:none; align-items:center; justify-content:center; z-index: 10003;">
+    <div class="modal-window" style="max-width: 400px; width: 100%; border-radius: 12px; background: var(--panel-bg, #ffffff); border: 1px solid var(--sidebar-border, #cbd5e1); box-shadow: 0 10px 25px rgba(0,0,0,0.15);">
+        <div class="modal-header" style="background: rgba(245, 158, 11, 0.08); border-bottom: 1px solid rgba(245, 158, 11, 0.15); padding: 16px 20px;">
+            <span class="modal-title-icon" style="color: #f59e0b; font-size: 20px;">⚠️</span>
+            <div id="save-confirm-modal-title" class="modal-title-text" style="color: #f59e0b; font-weight: 800; font-size: 16px;">未保存の変更</div>
+        </div>
+        <div class="modal-body" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+            <p id="save-confirm-modal-message" style="margin: 0; font-size: 14px; color: var(--text, #1e293b); line-height: 1.6; white-space: pre-wrap; word-break: break-all;">プロジェクトに未保存の変更があります。<br>名前を付けて保存しますか？</p>
+            <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+                <button id="save-confirm-modal-save" class="btn-primary" style="padding: 10px 16px; border-radius: 8px; font-weight: 700; width: 100%; border: none; cursor: pointer; text-align: center;">保存して終了</button>
+                <button id="save-confirm-modal-discard" class="btn-danger" style="padding: 10px 16px; border-radius: 8px; font-weight: 700; width: 100%; background: #ef4444; color: white; border: none; cursor: pointer; text-align: center;">保存せずに終了</button>
+                <button id="save-confirm-modal-cancel" class="btn-secondary" style="padding: 10px 16px; border-radius: 8px; font-weight: 700; width: 100%; cursor: pointer; text-align: center; border: 1px solid var(--border, #cbd5e1); background: transparent;">キャンセル</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 有料版案内モーダル -->
+<div id="premium-modal" class="modal-overlay" style="display:none; align-items:center; justify-content:center; z-index: 10006; background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(5px);">
+    <div class="modal-window" style="max-width: 520px; width: 92%; border-radius: 18px; background: var(--panel-bg, #ffffff); border: 1px solid var(--sidebar-border, #cbd5e1); box-shadow: 0 24px 48px rgba(0,0,0,0.28); overflow: hidden; animation: zoomIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);">
+        <div class="modal-header" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.14) 0%, rgba(168, 85, 247, 0.14) 100%); border-bottom: 1px solid rgba(99, 102, 241, 0.22); padding: 18px 24px; display: flex; align-items: center; gap: 10px;">
+            <span class="modal-title-icon" style="color: #8b5cf6; font-size: 22px;">👑</span>
+            <div style="display: flex; flex-direction: column; gap: 3px; flex: 1;">
+                <div id="premium-modal-title" class="modal-title-text" style="color: #6366f1; font-weight: 800; font-size: 18px; text-transform: none; letter-spacing: 0;" data-i18n="premium_modal_title">有料版機能</div>
+                <span style="display: inline-block; align-self: flex-start; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(16, 185, 129, 0.14); color: #059669;" data-i18n="premium_modal_badge">買い切り・サブスクなし</span>
+            </div>
+            <button class="modal-close-btn" onclick="closePremiumModal()" style="background: transparent; border: none; cursor: pointer; font-size: 20px; color: var(--text-light, #64748b);">×</button>
+        </div>
+        <div class="modal-body" style="padding: 22px 24px; display: flex; flex-direction: column; gap: 16px;">
+            <p id="premium-modal-message" style="margin: 0; font-size: 13.5px; color: var(--text, #1e293b); line-height: 1.6; white-space: pre-wrap; word-break: break-word;" data-i18n="premium_modal_message">この機能は有料版の機能です。一度の購入でずっと使える買い切りアップグレードをご検討ください。</p>
+            <div style="display: grid; grid-template-columns: 1fr; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--sidebar-input-bg, rgba(99,102,241,0.06)); border: 1px solid var(--border, #e2e8f0);">
+                <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--text, #1e293b); line-height: 1.45;">
+                    <span style="color: #10b981; font-weight: 800;">✓</span>
+                    <span data-i18n="premium_benefit_1">ノード数・カスタムフィールド数・選択肢数の上限を完全解除（無料版: 7 / 3 / 5）</span>
+                </div>
+                <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--text, #1e293b); line-height: 1.45;">
+                    <span style="color: #10b981; font-weight: 800;">✓</span>
+                    <span data-i18n="premium_benefit_2">Excel連携のCSVインポート／エクスポート（UTF-8・Shift-JIS自動判別）</span>
+                </div>
+                <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--text, #1e293b); line-height: 1.45;">
+                    <span style="color: #10b981; font-weight: 800;">✓</span>
+                    <span data-i18n="premium_benefit_3">資料作成に使える高解像度2x PNG／ベクターSVG出力（凡例込み）</span>
+                </div>
+                <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--text, #1e293b); line-height: 1.45;">
+                    <span style="color: #10b981; font-weight: 800;">✓</span>
+                    <span data-i18n="premium_benefit_4">完全オフライン＆AES-256暗号化対応 — 一度の購入で永続利用</span>
+                </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 2px;">
+                <button id="premium-modal-close" class="btn-secondary" onclick="closePremiumModal()" style="padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; border: 1px solid var(--border, #cbd5e1); background: transparent; transition: all 0.2s;" data-i18n="btn_close">閉じる</button>
+                <button id="premium-modal-buy" class="btn-primary" onclick="buyPremiumFromModal()" style="padding: 10px 22px; border-radius: 10px; font-weight: 700; background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); color: white; border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25); transition: all 0.2s;" data-i18n="premium_modal_buy_btn">買い切りで解放する</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 控えめなストアレビュー案内バナー -->
+<div id="store-review-banner" style="display:none; position:fixed; bottom:20px; right:20px; z-index:9600; max-width:340px; width:calc(100% - 40px); background:var(--panel-bg, #ffffff); border:1px solid var(--border, #cbd5e1); border-radius:14px; box-shadow:0 16px 36px rgba(0,0,0,0.22); padding:16px 18px; font-family:var(--font-main); color:var(--text, #1e293b); animation: zoomIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);">
+    <div style="display:flex; align-items:flex-start; gap:10px; margin-bottom:10px;">
+        <span style="font-size:20px; line-height:1;">⭐</span>
+        <div style="flex:1; min-width:0;">
+            <div style="font-size:13.5px; font-weight:800; margin-bottom:4px;" data-i18n="review_banner_title">使い心地はいかがですか？</div>
+            <div style="font-size:12px; color:var(--text-light, #64748b); line-height:1.5;" data-i18n="review_banner_desc">気に入っていただけたら、Microsoft Store のレビューで応援していただけると開発の励みになります。</div>
+        </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px; justify-content:flex-end; flex-wrap:wrap;">
+        <button type="button" onclick="dismissStoreReviewBanner(true)" style="padding:6px 10px; font-size:11px; border:none; background:transparent; color:var(--text-light, #64748b); cursor:pointer;" data-i18n="review_btn_never">今後表示しない</button>
+        <button type="button" onclick="dismissStoreReviewBanner(false)" style="padding:6px 12px; font-size:11.5px; font-weight:600; border-radius:8px; border:1px solid var(--border, #cbd5e1); background:transparent; color:var(--text, #1e293b); cursor:pointer;" data-i18n="review_btn_later">あとで</button>
+        <button type="button" onclick="openStoreReviewFromBanner()" style="padding:6px 14px; font-size:11.5px; font-weight:700; border-radius:8px; border:none; background:linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color:#ffffff; cursor:pointer;" data-i18n="review_btn_now">レビューを書く</button>
+    </div>
+</div>
+
+<!-- カスタム警告・アラートモーダル -->
+<div id="alert-modal" class="modal-overlay" style="display:none; align-items:center; justify-content:center; z-index: 10007; background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(4px);">
+    <div class="modal-window" style="max-width: 500px; width: 100%; border-radius: 12px; background: var(--panel-bg, #ffffff); border: 1px solid var(--sidebar-border, #cbd5e1); box-shadow: 0 15px 30px rgba(0,0,0,0.15); overflow: hidden; display: flex; flex-direction: column; max-height: 80vh; animation: zoomIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);">
+        <div id="alert-modal-header" class="modal-header" style="padding: 16px 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--sidebar-border, #cbd5e1);">
+            <span id="alert-modal-icon" class="modal-title-icon" style="font-size: 20px;">ℹ️</span>
+            <div id="alert-modal-title" class="modal-title-text" style="font-weight: 800; font-size: 16px;">アラート</div>
+            <button class="modal-close-btn" onclick="closeAlertModal()" style="margin-left: auto; background: transparent; border: none; cursor: pointer; font-size: 20px; color: var(--text-light, #64748b);">×</button>
+        </div>
+        <div class="modal-body" style="padding: 24px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; flex: 1;">
+            <p id="alert-modal-message" style="margin: 0; font-size: 14px; color: var(--text, #1e293b); line-height: 1.6; white-space: pre-wrap; word-break: break-all;"></p>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
+                <button id="alert-modal-ok" class="btn-primary" onclick="closeAlertModal()" style="padding: 8px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; color: white;" data-i18n="btn_confirm">確認</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="tooltip"></div>
+
+<!-- Custom Script including localized dictionaries and WebView2 integration -->
+<script src="script.js?v=1.0.4"></script>
+<script>
+(function() {
+    const VALID_TEMPLATES = ['gantt_kanban', 'nine_box', 'value_effort', 'risk_matrix', 'journey_map', 'system_map'];
+    const params = new URLSearchParams(window.location.search);
+    const reqLang = params.get('lang') || ((navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'en');
+    const reqTemplate = params.get('template') || 'gantt_kanban';
+    const targetTemplate = VALID_TEMPLATES.includes(reqTemplate) ? reqTemplate : 'gantt_kanban';
+
+    function updateDemoBarLang(lang) {
+        const isJa = (lang === 'ja');
+        const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        setTxt('wd-back-link', isJa ? '← 製品ページ' : '← Overview');
+        setTxt('wd-badge-text', isJa ? 'Web ライブ体験版' : 'Web Live Demo');
+        setTxt('wd-tpl-gantt', isJa ? '📅 ガント' : '📅 Gantt');
+        setTxt('wd-tpl-9box', isJa ? '👥 9-Box' : '👥 9-Box');
+        setTxt('wd-tpl-risk', isJa ? '⚠️ リスク' : '⚠️ Risk');
+        setTxt('wd-tpl-value', isJa ? '💡 優先度' : '💡 Priority');
+        setTxt('wd-tpl-sys', isJa ? '🖥️ 構成図' : '🖥️ System');
+        setTxt('wd-store-btn', isJa ? 'Windows版を無料入手 (Store)' : 'Get Free for Windows (Store)');
+    }
+
+    window.switchDemoTemplate = function(key) {
+        if (!VALID_TEMPLATES.includes(key)) return;
+        if (typeof window.loadTemplate === 'function') {
+            window.loadTemplate(key);
+        }
+        if (typeof window.closeStartupModal === 'function') {
+            window.closeStartupModal();
+        }
+        try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('template', key);
+            window.history.replaceState({}, '', url.toString());
+        } catch (_) {}
+    };
+
+    // Browser demo overrides for desktop-only save/export actions
+    window.triggerQuickSaveFromUI = function() {
+        const msg = (typeof currentLang !== 'undefined' && currentLang === 'ja')
+            ? 'Webデモ版ではAES-256暗号化保存は無効です。PC内に安全保存できるWindows版をMicrosoft Storeから無料で入手できます。'
+            : 'AES-256 encrypted local saving is available in the free Windows app on Microsoft Store.';
+        if (typeof showAlert === 'function') {
+            showAlert(msg, 'info', (typeof currentLang !== 'undefined' && currentLang === 'ja') ? 'Windows版のご案内' : 'Available on Windows App');
+        }
+    };
+
+    // Auto-boot into requested language & template immediately so visitors see value in 1 second
+    function bootDemo() {
+        if (typeof window.setLanguage === 'function') {
+            window.setLanguage(reqLang);
+        }
+        updateDemoBarLang(reqLang);
+        if (typeof window.loadTemplate === 'function') {
+            window.loadTemplate(targetTemplate);
+        }
+        if (typeof window.closeStartupModal === 'function') {
+            window.closeStartupModal();
+        }
+        const origSetLang = window.setLanguage;
+        if (typeof origSetLang === 'function') {
+            window.setLanguage = function(l) {
+                origSetLang(l);
+                updateDemoBarLang(l);
+            };
+        }
+        // Keep desktop-only SVG/PNG download working in browser via direct anchor download
+        window.sendMessageToHost = function(msg) {
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.type === 'SaveGraphImage' && msg.data) {
+                const a = document.createElement('a');
+                const ext = msg.format === 'svg' ? '.svg' : '.png';
+                a.download = (msg.filename || 'MultiNode_Export') + ext;
+                if (msg.format === 'svg') {
+                    const blob = new Blob([msg.data], { type: 'image/svg+xml;charset=utf-8' });
+                    a.href = URL.createObjectURL(blob);
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                } else {
+                    a.href = msg.data;
+                    a.click();
+                }
+            }
+        };
+    }
+
+    if (document.readyState === 'complete') {
+        setTimeout(bootDemo, 150);
+    } else {
+        window.addEventListener('load', () => setTimeout(bootDemo, 150));
+    }
+})();
+</script>
+</body>
+</html>

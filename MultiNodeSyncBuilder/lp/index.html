@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MultiNode Sync Builder | Enter Once. Sync Across Gantt, Matrix, 9-Box &amp; Charts</title>
+  <meta name="description" content="1回の入力で、ガントチャート・優先度マトリクス・9-Box人材評価・システム構成図・統計グラフをワンクリック自動同期。完全オフライン＆AES-256暗号化対応のWindows向けビジュアル計画・分析アプリ。">
+  <meta property="og:title" content="MultiNode Sync Builder — Enter Once. Sync Everywhere.">
+  <meta property="og:description" content="Stop redrawing diagrams across Excel, PowerPoint, and Miro. 100% offline, AES-256 encrypted, free to try with a one-time upgrade for Windows.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://synarrowz.github.io/AppSupport/MultiNodeSyncBuilder/lp/">
+  <meta property="og:image" content="https://synarrowz.github.io/AppSupport/MultiNodeSyncBuilder/lp/ogp.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://synarrowz.github.io/AppSupport/MultiNodeSyncBuilder/lp/ogp.png">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "MultiNode Sync Builder",
+    "operatingSystem": "Windows 10, Windows 11",
+    "applicationCategory": "BusinessApplication",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "JPY"
+    },
+    "downloadUrl": "https://apps.microsoft.com/detail/9PLFBNV1DCDN",
+    "url": "https://synarrowz.github.io/AppSupport/MultiNodeSyncBuilder/lp/",
+    "image": "https://synarrowz.github.io/AppSupport/MultiNodeSyncBuilder/lp/ogp.png",
+    "author": {
+      "@type": "Organization",
+      "name": "SynArrowz"
+    },
+    "description": "Local-first Windows visual planning tool that syncs one dataset across Gantt timelines, priority matrices, 9-box talent grids, architecture maps, and interactive statistics charts with AES-256 encryption."
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-soft: #111a2e;
+      --card: rgba(30, 41, 59, 0.72);
+      --card-border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent: #06b6d4;
+      --success: #10b981;
+      --font: 'Inter', 'Segoe UI', 'Yu Gothic UI', 'Hiragino Kaku Gothic ProN', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font);
+      background:
+        radial-gradient(900px 520px at 15% -5%, rgba(99, 102, 241, 0.28), transparent 60%),
+        radial-gradient(800px 460px at 90% 8%, rgba(6, 182, 212, 0.18), transparent 58%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(11, 17, 32, 0.78);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 68px; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; letter-spacing: -0.01em; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .lang-toggle {
+      display: inline-flex; background: rgba(148,163,184,0.12);
+      border: 1px solid var(--card-border); border-radius: 999px; padding: 3px;
+    }
+    .lang-toggle button {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    }
+    .lang-toggle button.active { background: var(--primary); color: #fff; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 22px; border-radius: 12px; font-weight: 700; font-size: 14px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      cursor: pointer; border: none; white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary) 0%, #7c3aed 100%);
+      color: #fff; box-shadow: 0 10px 28px rgba(99, 102, 241, 0.35);
+    }
+    .btn-secondary {
+      background: rgba(255,255,255,0.08);
+      color: var(--text); border: 1px solid rgba(255,255,255,0.2);
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.14); }
+    .btn-sm { padding: 8px 14px; font-size: 12.5px; border-radius: 9px; }
+
+    /* Hero */
+    .hero { padding: 78px 0 56px; text-align: center; }
+    .pill-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(99, 102, 241, 0.16);
+      border: 1px solid rgba(165, 180, 252, 0.38);
+      color: #c7d2fe; font-size: 12.5px; font-weight: 700;
+      margin-bottom: 22px;
+    }
+    h1 {
+      font-size: clamp(30px, 5vw, 52px);
+      line-height: 1.18; font-weight: 900; letter-spacing: -0.02em;
+      max-width: 900px; margin: 0 auto 20px;
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, #a5b4fc 0%, #38bdf8 60%, #34d399 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero-sub {
+      font-size: clamp(15px, 2vw, 18px); color: var(--muted);
+      max-width: 720px; margin: 0 auto 32px;
+    }
+    .cta-row { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+    .trust-row {
+      display: flex; justify-content: center; gap: 22px; flex-wrap: wrap;
+      font-size: 12.5px; color: #cbd5e1; opacity: 0.9;
+    }
+    .trust-row span::before { content: "✓ "; color: var(--success); font-weight: 800; }
+
+    /* Sections */
+    section { padding: 54px 0; }
+    .section-title { font-size: clamp(22px, 3vw, 32px); font-weight: 800; text-align: center; margin-bottom: 10px; }
+    .section-sub { text-align: center; color: var(--muted); max-width: 680px; margin: 0 auto 36px; font-size: 15px; }
+
+    /* Template Launcher */
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 16px; padding: 22px;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .card.clickable:hover {
+      transform: translateY(-4px);
+      border-color: rgba(129, 140, 248, 0.7);
+      box-shadow: 0 18px 36px rgba(0,0,0,0.32);
+    }
+    .card-icon { font-size: 28px; margin-bottom: 10px; }
+    .card h3 { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+    .card p { font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+    .card-cta { display: inline-block; margin-top: 12px; font-size: 12.5px; font-weight: 700; color: #a5b4fc; }
+
+    /* Preview Embed */
+    .preview-box {
+      background: var(--bg-soft); border: 1px solid var(--card-border);
+      border-radius: 20px; padding: 18px;
+      box-shadow: 0 28px 60px rgba(0,0,0,0.45);
+      overflow: hidden;
+    }
+    .preview-frame {
+      width: 100%; height: 520px; border: none; border-radius: 12px;
+      background: #f8fafc; display: block;
+    }
+    .preview-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 12px; padding: 0 4px;
+    }
+    .preview-bar span { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+
+    /* Comparison table */
+    .table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--card-border); }
+    table { width: 100%; border-collapse: collapse; background: var(--card); min-width: 640px; }
+    th, td { padding: 14px 16px; text-align: center; border-bottom: 1px solid var(--card-border); font-size: 13.5px; }
+    th:first-child, td:first-child { text-align: left; font-weight: 700; }
+    thead th { background: rgba(99,102,241,0.14); color: #e0e7ff; font-weight: 800; }
+    .col-hl { background: rgba(99,102,241,0.12); color: #fff; font-weight: 700; }
+
+    /* Pricing cards */
+    .plan-badge {
+      display: inline-block; font-size: 11px; font-weight: 800;
+      padding: 3px 10px; border-radius: 999px; margin-bottom: 10px;
+    }
+    .plan-free { background: rgba(148,163,184,0.18); color: #e2e8f0; }
+    .plan-pro { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .plan-list { list-style: none; margin: 14px 0 18px; display: grid; gap: 8px; font-size: 13.5px; color: #cbd5e1; }
+    .plan-list li::before { content: "✓ "; color: var(--success); font-weight: 800; }
+    .pro-card { border-color: rgba(99,102,241,0.55); background: linear-gradient(180deg, rgba(99,102,241,0.16), rgba(30,41,59,0.85)); }
+
+    /* FAQ */
+    .faq-item { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 18px 20px; }
+    .faq-item h4 { font-size: 14.5px; font-weight: 800; margin-bottom: 6px; color: #e2e8f0; }
+    .faq-item p { font-size: 13.5px; color: var(--muted); }
+    .faq-grid { display: grid; gap: 12px; max-width: 820px; margin: 0 auto; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--card-border);
+      padding: 36px 0 48px; text-align: center; color: var(--muted); font-size: 13px;
+    }
+    footer .links { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-bottom: 12px; }
+    footer a:hover { color: #fff; text-decoration: underline; }
+
+    @media (max-width: 640px) {
+      .nav-actions .hide-mobile { display: none; }
+      .preview-frame { height: 380px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="./">
+        <img src="./favicon.png" alt="MultiNode Sync Builder">
+        <span>MultiNode Sync Builder</span>
+      </a>
+      <div class="nav-actions">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button id="btn-lang-ja" onclick="setLang('ja')">JA</button>
+          <button id="btn-lang-en" onclick="setLang('en')">EN</button>
+        </div>
+        <a class="btn btn-secondary btn-sm hide-mobile" href="./demo/?template=gantt_kanban" data-t="nav_demo">ライブ体験</a>
+        <a class="btn btn-primary btn-sm" href="https://apps.microsoft.com/detail/9PLFBNV1DCDN" target="_blank" rel="noopener" data-t="nav_download">無料DL (Store)</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="pill-badge" data-t="hero_badge">Windows向け • 完全オフライン • サブスク不要</div>
+        <h1 data-t="hero_title">1回の入力で、<span class="gradient-text">ガント・マトリクス・9-Box・統計グラフ</span>が自動同期</h1>
+        <p class="hero-sub" data-t="hero_sub">Excelの一覧、PowerPointのロードマップ、Miroのマトリクス作成…そんな二重・三重管理をゼロに。社外秘データも外部サーバーに送らず、AES-256暗号化でPC内に安全保存できます。</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://apps.microsoft.com/detail/9PLFBNV1DCDN" target="_blank" rel="noopener" data-t="cta_store">Windows版を無料で入手（Microsoft Store）</a>
+          <a class="btn btn-secondary" href="./demo/?template=gantt_kanban" data-t="cta_demo">ブラウザで3秒ライブ体験 →</a>
+        </div>
+        <div class="trust-row">
+          <span data-t="trust_1">インストール不要で体験可能</span>
+          <span data-t="trust_2">外部サーバー送信ゼロ</span>
+          <span data-t="trust_3">AES-256 パスワード暗号化</span>
+          <span data-t="trust_4">買い切り（月額課金なし）</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="templates">
+      <div class="container">
+        <h2 class="section-title" data-t="tpl_title">あなたの用途を選んで、今すぐ3秒体験</h2>
+        <p class="section-sub" data-t="tpl_sub">カードをクリックすると、サンプルデータ入りの実動キャンバスがブラウザでそのまま開きます。</p>
+        <div class="grid-4">
+          <a class="card clickable" href="./demo/?template=gantt_kanban">
+            <div class="card-icon">📅</div>
+            <h3 data-t="tpl1_t">ガント ＆ カンバン</h3>
+            <p data-t="tpl1_d">日程・ステータス・依存経路を管理し、ドラッグでリスケ＆連鎖影響を自動ハイライト。</p>
+            <span class="card-cta" data-t="tpl_open">デモを開く →</span>
+          </a>
+          <a class="card clickable" href="./demo/?template=nine_box">
+            <div class="card-icon">👥</div>
+            <h3 data-t="tpl2_t">9-Box 人材評価</h3>
+            <p data-t="tpl2_d">写真付きメンバーリストをパフォーマンス×ポテンシャル軸へ自動配置。社外秘でも安心。</p>
+            <span class="card-cta" data-t="tpl_open">デモを開く →</span>
+          </a>
+          <a class="card clickable" href="./demo/?template=value_effort">
+            <div class="card-icon">💡</div>
+            <h3 data-t="tpl3_t">価値 vs 工数マトリクス</h3>
+            <p data-t="tpl3_d">バックログの優先順位付けに最適。レーン間ドラッグで属性値をそのまま更新。</p>
+            <span class="card-cta" data-t="tpl_open">デモを開く →</span>
+          </a>
+          <a class="card clickable" href="./demo/?template=system_map">
+            <div class="card-icon">🖥️</div>
+            <h3 data-t="tpl4_t">システム構成マップ</h3>
+            <p data-t="tpl4_d">AWSや業務システムの依存関係を整理し、マルチホップ経路で影響範囲を可視化。</p>
+            <span class="card-cta" data-t="tpl_open">デモを開く →</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section id="live-preview">
+      <div class="container">
+        <div class="preview-box">
+          <div class="preview-bar">
+            <span data-t="preview_label">🎮 インタラクティブ・ライブデモ（ノードのドラッグや軸切替・統計グラフをお試しください）</span>
+            <a class="btn btn-secondary btn-sm" href="./demo/?template=gantt_kanban" target="_blank" rel="noopener" data-t="preview_full">全画面で開く ↗</a>
+          </div>
+          <iframe id="demo-iframe" class="preview-frame" src="./demo/?template=gantt_kanban&amp;lang=ja" loading="lazy" title="MultiNode Sync Builder Live Demo"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <h2 class="section-title" data-t="feat_title">選ばれる4つの理由</h2>
+        <p class="section-sub" data-t="feat_sub">「お絵かきツール」ではなく「データ連動型ビジュアライザー」だから、作業が圧倒的に速くなります。</p>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-icon">⚡</div>
+            <h3 data-t="f1_t">1. 入力は1回。図表の「描き直し」ゼロ</h3>
+            <p data-t="f1_d">X軸・Y軸・色・形を切り替えるだけで、全ノードと接続線が自動再配置。切り口を変えるたびに手動で並べ直す手間から解放されます。</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">📊</div>
+            <h3 data-t="f2_t">2. 統計グラフからキャンバスへ即ドリルダウン</h3>
+            <p data-t="f2_d">棒・積み上げ・折れ線・円・ドーナツグラフをリアルタイム生成。要素をクリックすると、該当ノードだけでキャンバスを瞬時に絞り込みます。</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">🔒</div>
+            <h3 data-t="f3_t">3. 完全オフライン × AES-256暗号化</h3>
+            <p data-t="f3_d">クラウドSaaSのように機密データを外部へ送りません。人事評価や未公開ロードマップも、パスワード保護された .mnsb ファイルで安全管理。</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">💎</div>
+            <h3 data-t="f4_t">4. まずは無料で体験。買い切りで永続利用</h3>
+            <p data-t="f4_d">6種のテンプレートと全ビュー同期を無料で試せます。無制限ノード・CSV連携・高解像度2x PNG/SVG出力も、月額課金なしの買い切りで解放。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="compare">
+      <div class="container">
+        <h2 class="section-title" data-t="cmp_title">既存ツールとの違い</h2>
+        <p class="section-sub" data-t="cmp_sub">一覧管理の正確さ・図解の自由度・ローカルの安全性を1本にまとめました。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-t="cmp_h_feat">比較ポイント</th>
+                <th class="col-hl">MultiNode Sync Builder</th>
+                <th>Miro / Visio</th>
+                <th>Excel / PowerPoint</th>
+                <th>Notion / Jira / SaaS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-t="cmp_r1">軸切替で自動再配置（描き直し不要）</td>
+                <td class="col-hl">◎</td><td>✕</td><td>✕</td><td>△</td>
+              </tr>
+              <tr>
+                <td data-t="cmp_r2">ガント・マトリクス・9-Box・統計の同期</td>
+                <td class="col-hl">◎</td><td>✕</td><td>✕</td><td>△</td>
+              </tr>
+              <tr>
+                <td data-t="cmp_r3">完全オフライン動作（外部送信ゼロ）</td>
+                <td class="col-hl">◎</td><td>✕</td><td>◎</td><td>✕</td>
+              </tr>
+              <tr>
+                <td data-t="cmp_r4">AES-256 ファイル暗号化保存</td>
+                <td class="col-hl">◎</td><td>✕</td><td>△</td><td>✕</td>
+              </tr>
+              <tr>
+                <td data-t="cmp_r5">サブスク不要（買い切り）</td>
+                <td class="col-hl">◎</td><td>✕</td><td>△</td><td>✕</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <div class="container">
+        <h2 class="section-title" data-t="price_title">シンプルで透明な料金体系</h2>
+        <p class="section-sub" data-t="price_sub">月額サブスクは一切ありません。必要なときに一度だけアップグレードできます。</p>
+        <div class="grid-2">
+          <div class="card">
+            <span class="plan-badge plan-free" data-t="free_badge">無料版 / Free</span>
+            <h3 data-t="free_title">まずは無料ですぐ開始</h3>
+            <ul class="plan-list">
+              <li data-t="free_1">6種類の実用テンプレートをすべて利用可能</li>
+              <li data-t="free_2">ガント・マトリクス・9-Box・統計グラフの全ビュー同期</li>
+              <li data-t="free_3">1プロジェクトあたりノード7個・フィールド3種・選択肢5個</li>
+              <li data-t="free_4">完全オフライン ＆ AES-256 暗号化保存（.mnsb）</li>
+            </ul>
+            <a class="btn btn-secondary" href="https://apps.microsoft.com/detail/9PLFBNV1DCDN" target="_blank" rel="noopener" data-t="free_cta">Microsoft Store で無料入手</a>
+          </div>
+          <div class="card pro-card">
+            <span class="plan-badge plan-pro" data-t="pro_badge">有料版 / One-Time Purchase</span>
+            <h3 data-t="pro_title">一度の購入で永続アンロック</h3>
+            <ul class="plan-list">
+              <li data-t="pro_1">ノード数・カスタムフィールド数・選択肢数の上限を完全解除</li>
+              <li data-t="pro_2">Excel双方向連携 CSVインポート/エクスポート（UTF-8・Shift-JIS）</li>
+              <li data-t="pro_3">資料・レポート用の高解像度2x PNG ＆ ベクターSVG出力（凡例付き）</li>
+              <li data-t="pro_4">買い切りアドオンのため月額費用ゼロ（将来の改善も継続利用）</li>
+            </ul>
+            <a class="btn btn-primary" href="https://apps.microsoft.com/detail/9PLFBNV1DCDN" target="_blank" rel="noopener" data-t="pro_cta">Store で詳細を見る →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container">
+        <h2 class="section-title">FAQ</h2>
+        <div class="faq-grid">
+          <div class="faq-item">
+            <h4 data-t="faq1_q">データはクラウドや外部サーバーに送信されますか？</h4>
+            <p data-t="faq1_a">いいえ。プロジェクトデータはお使いのPC内にのみ保存されます。AES-256パスワード暗号化にも対応しているため、人事評価や社外秘構成図も安心です。</p>
+          </div>
+          <div class="faq-item">
+            <h4 data-t="faq2_q">Excelの既存データを読み込めますか？</h4>
+            <p data-t="faq2_a">はい。有料版ではUTF-8 / Shift-JIS自動判別のCSVインポート＆ドラッグ＆ドロップ読み込みに対応しており、既存のタスク一覧や名簿を即座に図解できます。</p>
+          </div>
+          <div class="faq-item">
+            <h4 data-t="faq3_q">オフライン環境でも有料版は使えますか？</h4>
+            <p data-t="faq3_a">はい。ローカルライセンス確認に対応しているため、一度購入いただければインターネット未接続の環境でも有料版機能をそのまま利用できます。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="links">
+        <a href="https://apps.microsoft.com/detail/9PLFBNV1DCDN" target="_blank" rel="noopener">Microsoft Store</a>
+        <a href="./demo/?template=gantt_kanban" data-t="foot_demo">Web ライブデモ</a>
+        <a href="https://synarrowz.github.io/AppSupport/MultiNodeSyncBuilder/" target="_blank" rel="noopener" data-t="foot_guide">ユーザーガイド</a>
+        <a href="https://synarrowz.github.io/AppSupport/MultiNodeSyncBuilder/PRIVACY.md" target="_blank" rel="noopener" data-t="foot_privacy">プライバシーポリシー</a>
+      </div>
+      <p>© 2026 SynArrowz — MultiNode Sync Builder</p>
+    </div>
+  </footer>
+
+  <script>
+    const DICT = {
+      ja: {
+        nav_demo: "ライブ体験",
+        nav_download: "無料DL (Store)",
+        hero_badge: "Windows向け • 完全オフライン • サブスク不要",
+        hero_title: '1回の入力で、<span class="gradient-text">ガント・マトリクス・9-Box・統計グラフ</span>が自動同期',
+        hero_sub: "Excelの一覧、PowerPointのロードマップ、Miroのマトリクス作成…そんな二重・三重管理をゼロに。社外秘データも外部サーバーに送らず、AES-256暗号化でPC内に安全保存できます。",
+        cta_store: "Windows版を無料で入手（Microsoft Store）",
+        cta_demo: "ブラウザで3秒ライブ体験 →",
+        trust_1: "インストール不要で体験可能",
+        trust_2: "外部サーバー送信ゼロ",
+        trust_3: "AES-256 パスワード暗号化",
+        trust_4: "買い切り（月額課金なし）",
+        tpl_title: "あなたの用途を選んで、今すぐ3秒体験",
+        tpl_sub: "カードをクリックすると、サンプルデータ入りの実動キャンバスがブラウザでそのまま開きます。",
+        tpl1_t: "ガント ＆ カンバン",
+        tpl1_d: "日程・ステータス・依存経路を管理し、ドラッグでリスケ＆連鎖影響を自動ハイライト。",
+        tpl2_t: "9-Box 人材評価",
+        tpl2_d: "写真付きメンバーリストをパフォーマンス×ポテンシャル軸へ自動配置。社外秘でも安心。",
+        tpl3_t: "価値 vs 工数マトリクス",
+        tpl3_d: "バックログの優先順位付けに最適。レーン間ドラッグで属性値をそのまま更新。",
+        tpl4_t: "システム構成マップ",
+        tpl4_d: "AWSや業務システムの依存関係を整理し、マルチホップ経路で影響範囲を可視化。",
+        tpl_open: "デモを開く →",
+        preview_label: "🎮 インタラクティブ・ライブデモ（ノードのドラッグや軸切替・統計グラフをお試しください）",
+        preview_full: "全画面で開く ↗",
+        feat_title: "選ばれる4つの理由",
+        feat_sub: "「お絵かきツール」ではなく「データ連動型ビジュアライザー」だから、作業が圧倒的に速くなります。",
+        f1_t: "1. 入力は1回。図表の「描き直し」ゼロ",
+        f1_d: "X軸・Y軸・色・形を切り替えるだけで、全ノードと接続線が自動再配置。切り口を変えるたびに手動で並べ直す手間から解放されます。",
+        f2_t: "2. 統計グラフからキャンバスへ即ドリルダウン",
+        f2_d: "棒・積み上げ・折れ線・円・ドーナツグラフをリアルタイム生成。要素をクリックすると、該当ノードだけでキャンバスを瞬時に絞り込みます。",
+        f3_t: "3. 完全オフライン × AES-256暗号化",
+        f3_d: "クラウドSaaSのように機密データを外部へ送りません。人事評価や未公開ロードマップも、パスワード保護された .mnsb ファイルで安全管理。",
+        f4_t: "4. まずは無料で体験。買い切りで永続利用",
+        f4_d: "6種のテンプレートと全ビュー同期を無料で試せます。無制限ノード・CSV連携・高解像度2x PNG/SVG出力も、月額課金なしの買い切りで解放。",
+        cmp_title: "既存ツールとの違い",
+        cmp_sub: "一覧管理の正確さ・図解の自由度・ローカルの安全性を1本にまとめました。",
+        cmp_h_feat: "比較ポイント",
+        cmp_r1: "軸切替で自動再配置（描き直し不要）",
+        cmp_r2: "ガント・マトリクス・9-Box・統計の同期",
+        cmp_r3: "完全オフライン動作（外部送信ゼロ）",
+        cmp_r4: "AES-256 ファイル暗号化保存",
+        cmp_r5: "サブスク不要（買い切り）",
+        price_title: "シンプルで透明な料金体系",
+        price_sub: "月額サブスクは一切ありません。必要なときに一度だけアップグレードできます。",
+        free_badge: "無料版 / Free",
+        free_title: "まずは無料ですぐ開始",
+        free_1: "6種類の実用テンプレートをすべて利用可能",
+        free_2: "ガント・マトリクス・9-Box・統計グラフの全ビュー同期",
+        free_3: "1プロジェクトあたりノード7個・フィールド3種・選択肢5個",
+        free_4: "完全オフライン ＆ AES-256 暗号化保存（.mnsb）",
+        free_cta: "Microsoft Store で無料入手",
+        pro_badge: "有料版 / One-Time Purchase",
+        pro_title: "一度の購入で永続アンロック",
+        pro_1: "ノード数・カスタムフィールド数・選択肢数の上限を完全解除",
+        pro_2: "Excel双方向連携 CSVインポート/エクスポート（UTF-8・Shift-JIS）",
+        pro_3: "資料・レポート用の高解像度2x PNG ＆ ベクターSVG出力（凡例付き）",
+        pro_4: "買い切りアドオンのため月額費用ゼロ（将来の改善も継続利用）",
+        pro_cta: "Store で詳細を見る →",
+        faq1_q: "データはクラウドや外部サーバーに送信されますか？",
+        faq1_a: "いいえ。プロジェクトデータはお使いのPC内にのみ保存されます。AES-256パスワード暗号化にも対応しているため、人事評価や社外秘構成図も安心です。",
+        faq2_q: "Excelの既存データを読み込めますか？",
+        faq2_a: "はい。有料版ではUTF-8 / Shift-JIS自動判別のCSVインポート＆ドラッグ＆ドロップ読み込みに対応しており、既存のタスク一覧や名簿を即座に図解できます。",
+        faq3_q: "オフライン環境でも有料版は使えますか？",
+        faq3_a: "はい。ローカルライセンス確認に対応しているため、一度購入いただければインターネット未接続の環境でも有料版機能をそのまま利用できます。",
+        foot_demo: "Web ライブデモ",
+        foot_guide: "ユーザーガイド",
+        foot_privacy: "プライバシーポリシー"
+      },
+      en: {
+        nav_demo: "Live Demo",
+        nav_download: "Free on Store",
+        hero_badge: "For Windows • 100% Offline • No Subscription",
+        hero_title: 'Enter Once. Sync Across <span class="gradient-text">Gantt, Matrix, 9-Box &amp; Live Charts</span>',
+        hero_sub: "Stop copying the same data between Excel, PowerPoint, and Miro. Keep sensitive roadmaps and HR evaluations 100% private with local AES-256 encryption.",
+        cta_store: "Get Free for Windows (Microsoft Store)",
+        cta_demo: "Try 3-Second Browser Demo →",
+        trust_1: "Try instantly with zero install",
+        trust_2: "Zero cloud data uploads",
+        trust_3: "AES-256 password encryption",
+        trust_4: "One-time upgrade (no SaaS fees)",
+        tpl_title: "Pick Your Use Case &amp; Try It in 3 Seconds",
+        tpl_sub: "Click any card to launch an interactive canvas pre-loaded with realistic sample data right in your browser.",
+        tpl1_t: "Gantt &amp; Kanban",
+        tpl1_d: "Track schedules, statuses, and dependencies—drag to reschedule and highlight multi-hop impact paths.",
+        tpl2_t: "9-Box Talent Grid",
+        tpl2_d: "Map team rosters with photos onto Performance × Potential axes while keeping HR records off the cloud.",
+        tpl3_t: "Value vs Effort Matrix",
+        tpl3_d: "Prioritize backlogs fast. Drag nodes across lanes to update their field values automatically.",
+        tpl4_t: "System Architecture Map",
+        tpl4_d: "Model AWS and system dependencies with instant multi-hop path highlighting for impact analysis.",
+        tpl_open: "Open Demo →",
+        preview_label: "🎮 Interactive Live Demo (try dragging nodes, switching axes, or opening Stats Chart)",
+        preview_full: "Open Fullscreen ↗",
+        feat_title: "Why Teams &amp; Solo Builders Switch",
+        feat_sub: "Because it's a structured data-driven visualizer—not a static drawing board.",
+        f1_t: "1. Enter Once, Never Redraw Again",
+        f1_d: "Switch X/Y axes, colors, shapes, and groupings in one click. Every node and link reorganizes automatically.",
+        f2_t: "2. Click-to-Drill-Down Statistics Charts",
+        f2_d: "Generate live Bar, Stacked, Line, Pie &amp; Donut charts. Click any slice or bar to filter the canvas instantly.",
+        f3_t: "3. 100% Offline &amp; AES-256 Encrypted",
+        f3_d: "Your confidential roadmaps, HR reviews, and system maps never leave your PC. Protect files with AES-256 password encryption.",
+        f4_t: "4. Free to Try, One-Time Purchase",
+        f4_d: "Start with 6 templates and full multi-view syncing for free. Unlock unlimited scale, CSV sync &amp; 2x PNG/SVG exports once—no monthly fees.",
+        cmp_title: "How It Compares",
+        cmp_sub: "Spreadsheet accuracy, visual flexibility, and local-first security in one lightweight Windows app.",
+        cmp_h_feat: "Feature",
+        cmp_r1: "Auto re-layout when switching axes",
+        cmp_r2: "Sync Gantt, Matrix, 9-Box &amp; Stats Charts",
+        cmp_r3: "100% offline (zero cloud upload)",
+        cmp_r4: "AES-256 file encryption",
+        cmp_r5: "One-time purchase (no subscription)",
+        price_title: "Simple, Transparent Pricing",
+        price_sub: "Zero monthly subscriptions. Upgrade once whenever you need unlimited scale.",
+        free_badge: "Free Version",
+        free_title: "Start Immediately at Zero Cost",
+        free_1: "All 6 ready-to-use templates included",
+        free_2: "Full multi-view sync: Gantt, Matrices, 9-Box &amp; Stats Charts",
+        free_3: "Up to 7 nodes, 3 custom fields &amp; 5 options per project",
+        free_4: "100% offline &amp; AES-256 encrypted saving (.mnsb)",
+        free_cta: "Get Free on Microsoft Store",
+        pro_badge: "Paid Version • One-Time Upgrade",
+        pro_title: "Unlock Everything Forever",
+        pro_1: "Unlimited nodes, custom fields &amp; options",
+        pro_2: "Bidirectional Excel CSV import &amp; export (UTF-8 / Shift-JIS)",
+        pro_3: "Crisp 2x PNG &amp; vector SVG exports (with chart legends)",
+        pro_4: "Single one-time add-on — no recurring subscription",
+        pro_cta: "View on Microsoft Store →",
+        faq1_q: "Is my data ever sent to external servers?",
+        faq1_a: "No. Everything stays locally on your PC, and .mnsb files can be encrypted with AES-256 password protection.",
+        faq2_q: "Can I import existing Excel spreadsheets?",
+        faq2_a: "Yes. The Paid Version supports UTF-8 and Shift-JIS CSV import/export plus drag-and-drop loading.",
+        faq3_q: "Does the Paid Version work completely offline?",
+        faq3_a: "Yes. Local license verification keeps your Paid Version unlocked even without an internet connection.",
+        foot_demo: "Web Live Demo",
+        foot_guide: "User Guide",
+        foot_privacy: "Privacy Policy"
+      }
+    };
+
+    function setLang(lang) {
+      const target = DICT[lang] ? lang : 'en';
+      document.documentElement.lang = target;
+      document.getElementById('btn-lang-ja').classList.toggle('active', target === 'ja');
+      document.getElementById('btn-lang-en').classList.toggle('active', target === 'en');
+      document.querySelectorAll('[data-t]').forEach(el => {
+        const k = el.getAttribute('data-t');
+        if (DICT[target][k]) el.innerHTML = DICT[target][k];
+      });
+      const iframe = document.getElementById('demo-iframe');
+      if (iframe) iframe.src = `./demo/?template=gantt_kanban&lang=${target}`;
+      document.querySelectorAll('a[href^="./demo/"]').forEach(a => {
+        const url = new URL(a.getAttribute('href'), window.location.href);
+        url.searchParams.set('lang', target);
+        a.setAttribute('href', './demo/' + url.search);
+      });
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const initialLang = params.get('lang') || ((navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'en');
+    setLang(initialLang);
+  </script>
+</body>
+</html>
