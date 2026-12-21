@@ -17,7 +17,9 @@ A Windows application that loads and auto-syncs multiple video files for simulta
 タスクや人材を1箇所で管理し、タイムライン、9ボックス、優先度マトリクス、統計グラフなどの多次元ビューへ瞬時に切り替え、同期・分析するビジュアルモデリングツール。Windowsアプリケーション。
 A visual modeling tool for managing tasks and personnel in a single location, allowing for instant switching between—and synchronization and analysis of—multidimensional views such as timelines, 9-box grids, priority matrices, and statistical graphs. A Windows application.
 
-- 📖 **[使い方・ヘルプ / Manual](MultiNodeSyncBuilder/index.html)**
+- 🌐 **[製品紹介ページ ＆ 3秒Webデモ / Product Page & Live Demo](https://synarrowz.github.io/AppSupport/MultiNodeSyncBuilder/lp/)**
+- 📖 **[使い方・ヘルプ（画像付きガイド） / Manual (Visual Guide)](MultiNodeSyncBuilder/index.html)**
+- 📝 **[ヘルプ概要（Markdown） / Help Summary](MultiNodeSyncBuilder/HELP.md)**
 - 🔒 **[プライバシーポリシー / Privacy Policy](MultiNodeSyncBuilder/PRIVACY.md)**
 
 ---
